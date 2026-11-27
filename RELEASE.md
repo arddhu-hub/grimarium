@@ -1,1 +1,1 @@
-Grimarium 1.0.2 removes the optional authorUrl field flagged as unreachable by the community scanner. Author credit, project links, functionality and catalog format are unchanged.
+Grimarium 1.1.0 improves thumbnail sizing in mosaic and list views, adds a compact Display menu, configurable list columns and clickable sortable column headers. Preferences are saved per catalog. Existing data remains compatible.

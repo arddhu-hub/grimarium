@@ -1,5 +1,7 @@
 # Grimarium
 
+Na versão 1.1, o slider redimensiona o mosaico nas duas dimensões e as miniaturas da lista. O menu **Exibir** reúne as opções Nomes/Tags/Descrição e permite escolher as colunas da lista, incluindo Tags, Anotação e Origem. Clique num cabeçalho para ordenar; clique novamente para inverter. Preferências e ordenação ficam salvas por biblioteca. A configuração de colunas não modifica os metadados das imagens.
+
 Biblioteca local de imagens para Obsidian, baseada no [Grimorio](https://github.com/Dohkku/grimorio), de Frederick Andrade Pérez (Dohkku), que também inspira e é homenageado pelo projeto.
 
 Organize referências visuais sem criar uma nota para cada imagem. Importe arquivos por arraste, colagem ou seleção; edite tags e anotações; alterne mosaico, grade e lista; conecte notas e use as imagens no Canvas. A imagem continua sendo um arquivo real no vault. O Grimorio não precisa estar aberto ou instalado.

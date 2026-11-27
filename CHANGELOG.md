@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0 — 2026-11-27
+
+Mosaic width now tracks the thumbnail slider without reloading images. List thumbnails and row height scale with the slider. Display options are grouped in a compact menu. List columns are configurable per catalog, and clickable headers sort fields ascending/descending with persisted preferences.
+
 ## 1.0.2 — 2026-11-27
 
 Remove the optional authorUrl field flagged as unreachable by the community manifest validator. Author credit and project links remain documented. No data or feature changes.
