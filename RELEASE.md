@@ -1,1 +1,1 @@
-Grimarium 1.1.0 improves thumbnail sizing in mosaic and list views, adds a compact Display menu, configurable list columns and clickable sortable column headers. Preferences are saved per catalog. Existing data remains compatible.
+Grimarium 1.1.1 fixes mosaic row fitting and pane resizing. Names, Tags and Description stay in the toolbar in every mode; Display appears only in List mode for column selection. A sparse final row avoids oversized images. Existing data remains compatible.

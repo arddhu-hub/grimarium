@@ -28,4 +28,10 @@ function paletteColors(rgba){const bins=new Map();for(let n=0;n<rgba.length;n+=4
 const columns=[['name','Nome','minmax(180px,1fr)'],['tags','Tags','160px'],['note','Anotação','200px'],['type','Tipo','48px'],['dimensions','Dimensões','110px'],['size','Tamanho','75px'],['stars','Estrelas','85px'],['importedAt','Adicionada','100px'],['source','Origem','160px']];
 function visibleColumns(display){const chosen=Array.isArray(display.listColumns)?display.listColumns:['name','type','dimensions','size','stars','importedAt'];return chosen.map(key=>columns.find(c=>c[0]===key)).filter(Boolean);}
 function sortItems(items,sort){if(!sort?.key)return items;const value=i=>{switch(sort.key){case 'type':return i.file.split('.').pop();case 'dimensions':return (i.width||0)*(i.height||0);case 'size':case 'stars':return i[sort.key]||0;case 'tags':return i.tags.join(', ');case 'source':return i.source?.pageUrl||i.source?.imageUrl||'';default:return i[sort.key]||'';}};return items.map((item,index)=>({item,index})).sort((a,b)=>{const x=value(a.item),y=value(b.item);return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'pt-BR',{numeric:true,sensitivity:'base'}))*(sort.direction==='desc'?-1:1)||a.index-b.index;}).map(v=>v.item);}
-module.exports={createCatalog,parseCatalog,safePath,filterItems,thumbSize,tags,paletteColors,columns,visibleColumns,sortItems};
+function mosaicLayout(items,width,target,gap=10){
+ if(width<=0)return [];const out=[];let row=[];let sum=0;
+ const flush=(last=false)=>{const fitted=Math.max(1,(width-gap*(row.length-1)-12*row.length)/sum);const height=last?Math.min(target,fitted):fitted;for(const entry of row)out.push({width:Math.max(1,height*entry.ratio+12-.05),height});row=[];sum=0;};
+ for(const item of items){const ratio=Math.max(.1,Math.min(10,(item.width||1)/(item.height||1)));row.push({ratio});sum+=ratio;if(sum*target+12*row.length+gap*(row.length-1)>=width)flush();}
+ if(row.length)flush(true);return out;
+}
+module.exports={createCatalog,parseCatalog,safePath,filterItems,thumbSize,tags,paletteColors,columns,visibleColumns,sortItems,mosaicLayout};

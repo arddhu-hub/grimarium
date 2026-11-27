@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 — 2026-11-27
+
+Mosaic rows now fit the available width with proportional thumbnails and recalculate when the pane or slider changes. A sparse final row keeps a sensible thumbnail height. Names, Tags and Description remain visible in the toolbar in every mode; Display appears only in List mode to configure columns. Catalog format unchanged.
+
 ## 1.1.0 — 2026-11-27
 
 Mosaic width now tracks the thumbnail slider without reloading images. List thumbnails and row height scale with the slider. Display options are grouped in a compact menu. List columns are configurable per catalog, and clickable headers sort fields ascending/descending with persisted preferences.
