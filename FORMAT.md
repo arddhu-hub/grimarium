@@ -11,3 +11,15 @@ Originals are `<catalog>.assets/<uuid>.<extension>` and derived thumbnails `<uui
 Catalog records and images are independent of Markdown notes. A connection stores a note path; it does not edit the target note. An inserted embed is a native Obsidian link.
 
 Never remove a shared image folder just because a catalog was renamed or moved. Catalog paths remain relative to the vault root, and an old asset folder can still be referenced. Uninstalling the plugin does not delete anything.
+
+## Additions in 1.2 (schema remains 1)
+
+`trashed` and `trashedAt` mark a record as hidden from the main gallery. Restore clears the flag; no physical files are deleted. The library menu opens the trash view. There is no permanent-purge action.
+
+`versions` is an optional array of image states: stable version `id`, `label`, `createdAt`, `file`, `thumbnail`, `hash`, `hashAlgorithm`, `width`, `height`, `size` and optional `palette`. The first version preserves the original. `activeVersion` identifies the selected state, which is also mirrored in the record's normal image fields. Record UUID, tags, note, sources and note links remain independent of version. Rotation writes a new PNG version; it never modifies the original. Animated inputs produce a static rotated version.
+
+Moving between catalogs transfers complete records and retains real file paths, preserving existing Markdown/Canvas embeds. Source asset folders may remain in use by other catalogs. Catalogs involved in a move must remain in the same vault.
+
+Undo keeps up to 20 metadata/catalog operations in memory for the current plugin session. It handles batch operations and both catalogs of a move, allows subsequent display-preference changes, and refuses to overwrite unrelated content changes. Files created by imports/versions remain on disk after undo. Normal write failures roll back catalog writes; this is not a filesystem transaction guaranteeing recovery from power loss mid-move.
+
+Exports create a new `Grimarium-*` directory with copies of the selected active image files. Optional `catalog.json` stores their metadata plus `exportedFile` relative to that directory; existing vault paths and version metadata are retained for provenance. Inactive version files are not copied. Exact duplicate checks hash actual bytes (including migrated records); they do not detect visually similar but recompressed pictures. Integrity checks cover active files, thumbnails and versions; relocalization updates matching catalog references, not arbitrary Markdown text or Canvas files.

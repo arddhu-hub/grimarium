@@ -16,6 +16,12 @@ Create an `.imagelib` catalog, import images, organize tags and annotations, and
 - Copy a ready-to-paste image embed, connect notes, create native Canvas files, open images in separate tabs, or use a lightbox with scroll zoom and pan.
 - Search names, annotations, tags, origins and note paths; `tag:example`, `-tag:example`, and quoted phrases.
 
+## New in 1.2
+
+Ctrl/Cmd-click and Shift-click select multiple images for batch tags, transfer, export and trash. Right-click opens image and selection actions. Click the inspector preview or double-click a gallery image for lightbox zoom, with arrow-key/previous/next navigation. Fields autosave when editing ends; the Save button is removed. Copy source, copy image and reveal in system file explorer are explicit user actions.
+
+The Library menu includes restoreable trash, undo, integrity checking/relocalization and exact-content duplicate detection. Versions and non-destructive 90-degree rotations retain original files. Cross-catalog transfer keeps UUIDs, metadata and actual file paths intact. Export creates a fresh folder of selected active images with optional JSON metadata. Inactive version files are not exported. See [FORMAT.md](FORMAT.md) for persistence and undo limits.
+
 ## Install
 
 Requires Obsidian **1.15.1+**, desktop. Windows is the tested platform; other desktop platforms are not yet verified. This repository release is not an Obsidian Community Plugins listing.
@@ -43,7 +49,7 @@ Grimarium uses no AI service, paid service, account or background sync. Network 
 - JSON tags and note connections do not automatically appear in native Tags/Backlinks panels. Pasted image embeds use Obsidian's native file links.
 - Galleries lazy-load real thumbnails but create all matching cards; very large collections are not benchmarked.
 - Interrupted imports can leave unreferenced image files. There is no automatic destructive cleanup.
-- Crop, image editing, trash management and a generic Grimorio import wizard are not part of 1.0.
+- No crop/full image editor or generic Grimorio import wizard. Rotating animated input creates a static PNG version; originals remain intact. Undo is session-local (20 operations), and detects conflicting content changes. Relocalization changes catalog references; it does not rewrite arbitrary note or Canvas content.
 
 ## Build and verification
 
@@ -58,5 +64,5 @@ Grimorio's original code is by **Frederick Andrade Pérez (Dohkku)**. Grimarium 
 ## Review disclosures
 
 - **Vault enumeration:** `vault.getFiles()` supplies paths to find catalog/asset folders for explorer visibility; `getMarkdownFiles()` supplies note choices for Connect. These APIs enumerate file paths; this is not a background scan of every note's contents. Paths are not sent to a service.
-- **Clipboard:** explicit Insert and color-copy actions write an image embed or color hexadecimal to the clipboard. Grimarium does not call clipboard read APIs. Paste reads only the paste event data delivered by the user's action.
+- **Clipboard:** explicit Insert, source-copy, image-copy and color-copy actions write an embed, source URL, native image or color to the clipboard. Grimarium does not call clipboard read APIs. Paste reads only the paste event data delivered by the user's action.
 - **Releases:** Obsidian downloads only main.js, manifest.json and styles.css. License/attribution notices are embedded in main.js. Corresponding source and build scripts are in the repository tag and GitHub-generated source archives.

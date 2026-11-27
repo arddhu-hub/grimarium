@@ -3,6 +3,9 @@ let main=fs.readFileSync('src/main.js','utf8');
 let core=fs.readFileSync('src/catalog.js','utf8').replace("require('../vendor/query')",wrap(fs.readFileSync('vendor/query.js','utf8')));
 function wrap(s){return `(()=>{const module={exports:{}};\n${s}\nreturn module.exports;})()`;}
 main=main.replace("require('./catalog')",()=>wrap(core));
+const operations=fs.readFileSync('src/operations.js','utf8').replace("require('./catalog')",()=>wrap(core));
+main=main.replace("require('./operations')",()=>wrap(operations));
+main=main.replace("require('./desktop')",()=>wrap(fs.readFileSync('src/desktop.js','utf8')));
 main=main.replace("require('./drop')",()=>wrap(fs.readFileSync('src/drop.js','utf8')));
 main=main.replace("require('./icon')",()=>wrap(fs.readFileSync('src/icon.js','utf8')));
 fs.mkdirSync('dist',{recursive:true});

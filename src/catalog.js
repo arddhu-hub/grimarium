@@ -9,6 +9,8 @@ function parseCatalog(text) {
   const ids=new Set();
   for(const i of doc.items){
     if(!i.id||ids.has(i.id)||!safePath(i.file)||!Array.isArray(i.tags)||!Array.isArray(i.links)) throw Error('Registro inválido');
+    if(i.thumbnail&&!safePath(i.thumbnail))throw Error('Miniatura inválida');
+    if(i.versions!==undefined&&(!Array.isArray(i.versions)||i.versions.some(v=>!v.id||!safePath(v.file)||(v.thumbnail&&!safePath(v.thumbnail)))))throw Error('Versão inválida');
     ids.add(i.id);
   }
   doc.display={...createCatalog().display,...doc.display};

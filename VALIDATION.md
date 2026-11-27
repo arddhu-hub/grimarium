@@ -7,3 +7,9 @@ The development build was exercised by its author on Windows/Obsidian 1.15.1, in
 Automated tests run under Node with a simulated Obsidian host. They cover schema round trips and rejection, queries, thumbnail proportions, palette extraction, binary import/deduplication, save/reopen, annotations/tags/ratings, mode rendering, clipboard embeds, new-tab routing, window-scoped inspector behavior, actions/Properties restoration, interrupted view lifetime and ASCII-safe Unicode UI strings.
 
 Remaining limits: no fully automated installed-Obsidian end-to-end test; no concurrent-edit conflict resolution; no closed-catalog link repair; no generic Grimorio migration wizard; no large-collection benchmark; Linux/macOS unverified. A public version 1.0 marks the supported feature set, not a claim that all possible workflows are tested.
+
+## 1.2.0 validation
+
+Automated coverage adds batch tags/trash/restore, cross-catalog move and undo, rollback on destination write failure, conflicting external edits, display preference preservation during undo, concurrent queued edits, stable IDs/originals across version activation, safe version paths, Ctrl/Shift selection, gallery double-click without replacing nodes, clickable inspector preview, zoom arrow navigation/reset, image/selection context menus, migrated-record duplicate detection, missing-file relocalization and undo, and real temporary-directory exports with UTF-8 metadata and no overwrites.
+
+Native Electron clipboard, OS file reveal/directory picker, actual installed-Obsidian window layout and real browser image decoding/rotation still require interactive user validation; the simulated host does not prove those integrations. No private catalog or images are included in the repository.

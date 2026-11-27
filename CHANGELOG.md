@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0 — 2026-11-27
+
+Add multi-selection, batch tags/removal, cross-catalog record transfer, restoreable trash, session undo with conflict checks and write-failure rollback, version management, non-destructive rotations, exact duplicate discovery/import prevention, integrity checking/relocalization, and selection export with optional JSON. Add context menus, clickable inspector preview, gallery double-click zoom and previous/next zoom navigation. Replace Save with Copy source, add native image copy and reveal-in-folder, retain two-column action layout, and hide gallery metadata toggles in List mode. Schema 1 remains compatible; original files and existing embeds are preserved.
+
 ## 1.1.1 — 2026-11-27
 
 Mosaic rows now fit the available width with proportional thumbnails and recalculate when the pane or slider changes. A sparse final row keeps a sensible thumbnail height. Names, Tags and Description remain visible in the toolbar in every mode; Display appears only in List mode to configure columns. Catalog format unchanged.
