@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2 — 2026-11-27
+
+Remove the optional authorUrl field flagged as unreachable by the community manifest validator. Author credit and project links remain documented. No data or feature changes.
+
 ## 1.0.1 — 2026-11-27
 
 Community-review cleanup: scoped CSS without important overrides, npm lockfile and npm ci, GitHub build-provenance attestations, three-file release assets with embedded license notices, and explicit vault/clipboard disclosures. Catalog format unchanged.
