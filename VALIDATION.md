@@ -13,3 +13,7 @@ Remaining limits: no fully automated installed-Obsidian end-to-end test; no conc
 Automated coverage adds batch tags/trash/restore, cross-catalog move and undo, rollback on destination write failure, conflicting external edits, display preference preservation during undo, concurrent queued edits, stable IDs/originals across version activation, safe version paths, Ctrl/Shift selection, gallery double-click without replacing nodes, clickable inspector preview, zoom arrow navigation/reset, image/selection context menus, migrated-record duplicate detection, missing-file relocalization and undo, and real temporary-directory exports with UTF-8 metadata and no overwrites.
 
 Native Electron clipboard, OS file reveal/directory picker, actual installed-Obsidian window layout and real browser image decoding/rotation still require interactive user validation; the simulated host does not prove those integrations. No private catalog or images are included in the repository.
+
+## 1.2.1 validation
+
+30 local tests pass. ZIP archives are checked by Python zipfile, including CRC and Unicode metadata. Vault export tests exercise only mocked Vault APIs, unique destinations and traversal rejection. A release-bundle regression test rejects Node filesystem imports. Download dispatch/Blob cleanup is simulated; actual OS download behavior still requires user validation in Obsidian. The community scanner must run against 1.2.1 to confirm its review result.

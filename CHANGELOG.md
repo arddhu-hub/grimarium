@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 — 2026-11-27
+
+Remove direct Node filesystem access from the distributed plugin. Export now offers a local ZIP download (images plus optional UTF-8 metadata) or copies into a new folder inside the vault using only Vault APIs. Native image copy and reveal-in-folder remain explicit user actions. Add independent ZIP/CRC validation, vault export traversal/no-overwrite tests and a regression check rejecting filesystem imports in the release bundle.
+
 ## 1.2.0 — 2026-11-27
 
 Add multi-selection, batch tags/removal, cross-catalog record transfer, restoreable trash, session undo with conflict checks and write-failure rollback, version management, non-destructive rotations, exact duplicate discovery/import prevention, integrity checking/relocalization, and selection export with optional JSON. Add context menus, clickable inspector preview, gallery double-click zoom and previous/next zoom navigation. Replace Save with Copy source, add native image copy and reveal-in-folder, retain two-column action layout, and hide gallery metadata toggles in List mode. Schema 1 remains compatible; original files and existing embeds are preserved.

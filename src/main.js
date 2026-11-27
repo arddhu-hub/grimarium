@@ -191,7 +191,14 @@ class LibraryView extends TextFileView{
  batchTags(remove=false){const ids=[...this.selectedIds];new InputModal(this.app,remove?'Remover tags (separadas por vírgula)':'Adicionar tags (separadas por vírgula)',async text=>{await this.plugin.operations.tags(this.file.path,ids,text,remove);await this.reloadCatalog();if(this.selectedId)this.showDetail(false);}).open();}
  async trashSelection(){const ids=[...this.selectedIds];if(!ids.length)return;await this.plugin.operations.trash(this.file.path,ids,this.showTrash);await this.reloadCatalog();this.clearSelection();new Notice(this.showTrash?'Imagens restauradas':'Imagens na lixeira. Os arquivos foram preservados.');}
  moveSelection(){const ids=[...this.selectedIds],source=this.file.path;const files=this.app.vault.getFiles().filter(f=>f.extension==='imagelib'&&f.path!==source);if(!files.length){new Notice('Crie outra biblioteca antes de mover imagens.');return;}new FilePicker(this.app,files,async target=>{await this.plugin.operations.move(source,target.path,ids);await this.reloadCatalog();this.clearSelection();new Notice('Registros movidos; caminhos e vínculos preservados.');},'Mover para biblioteca').open();}
- exportSelection(){const items=JSON.parse(JSON.stringify(this.selectedItems()));if(!items.length)return;new InputModal(this.app,'Exportar '+items.length+' imagem(ns)',async metadata=>{const folder=await Desktop.chooseFolder();if(!folder)return;const destination=await Desktop.exportFiles(this.app.vault,items,metadata,folder);new Notice('Exportado para '+destination);},true).open();}
+ exportSelection(){
+  const items=JSON.parse(JSON.stringify(this.selectedItems()));if(!items.length)return;
+  const modal=new Modal(this.app);modal.contentEl.createEl('h3',{text:'Exportar '+items.length+' imagem(ns)'});
+  const label=modal.contentEl.createEl('label',{text:'Incluir JSON com metadados '});const metadata=label.createEl('input',{type:'checkbox'});metadata.checked=true;
+  button(modal.contentEl,'Baixar ZIP',async()=>{const entries=await Desktop.exportEntries(this.app.vault,items,metadata.checked);Desktop.downloadZip(entries,this.root.ownerDocument);modal.close();new Notice('Download ZIP iniciado');});
+  modal.contentEl.createEl('p',{text:'Ou exportar para uma pasta dentro do vault:'});const folder=modal.contentEl.createEl('input',{type:'text',attr:{'aria-label':'Pasta de exportação dentro do vault'}});folder.value='Exportações/Grimarium';
+  button(modal.contentEl,'Exportar no vault',async()=>{const entries=await Desktop.exportEntries(this.app.vault,items,metadata.checked);const destination=await Desktop.exportToVault(this.app.vault,entries,folder.value);modal.close();new Notice('Exportado para '+destination);});modal.open();
+ }
  imageActions(item){
   const current=()=>this.catalogData.items.find(i=>i.id===item.id)||item;
   return [

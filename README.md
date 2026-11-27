@@ -20,7 +20,7 @@ Create an `.imagelib` catalog, import images, organize tags and annotations, and
 
 Ctrl/Cmd-click and Shift-click select multiple images for batch tags, transfer, export and trash. Right-click opens image and selection actions. Click the inspector preview or double-click a gallery image for lightbox zoom, with arrow-key/previous/next navigation. Fields autosave when editing ends; the Save button is removed. Copy source, copy image and reveal in system file explorer are explicit user actions.
 
-The Library menu includes restoreable trash, undo, integrity checking/relocalization and exact-content duplicate detection. Versions and non-destructive 90-degree rotations retain original files. Cross-catalog transfer keeps UUIDs, metadata and actual file paths intact. Export creates a fresh folder of selected active images with optional JSON metadata. Inactive version files are not exported. See [FORMAT.md](FORMAT.md) for persistence and undo limits.
+The Library menu includes restoreable trash, undo, integrity checking/relocalization and exact-content duplicate detection. Versions and non-destructive 90-degree rotations retain original files. Cross-catalog transfer keeps UUIDs, metadata and actual file paths intact. Export offers a ZIP download or a fresh folder inside the vault, with selected active images and optional JSON metadata. The distributed plugin does not import the Node filesystem module. Inactive version files are not exported. See [FORMAT.md](FORMAT.md) for persistence and undo limits.
 
 ## Install
 

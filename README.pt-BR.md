@@ -25,7 +25,7 @@ Baixe `main.js`, `manifest.json` e `styles.css` em [Releases](https://github.com
 - **Biblioteca** abre Lixeira, Desfazer, Verificar integridade e Detectar duplicatas. A lixeira permite restaurar registros e preserva os arquivos físicos.
 - **Nova versão** aceita um arquivo do computador ou do vault. Girar cria uma versão PNG; o original permanece disponível no painel Versões. Escolher uma versão muda a imagem ativa do registro, sem alterar arquivos já inseridos em notas.
 - Mover transfere registros e metadados entre bibliotecas do mesmo vault, mantendo os caminhos dos arquivos para preservar notas e Canvas.
-- Exportar copia as imagens ativas selecionadas para uma nova subpasta, com JSON de metadados opcional. Versões inativas não são copiadas.
+- Exportar permite baixar um ZIP ou copiar as imagens ativas selecionadas para uma nova subpasta dentro do vault, com JSON de metadados opcional. Versões inativas não são copiadas.
 - Clique no espaço vazio para limpar a seleção. Ao abrir uma nota, a lateral volta ao Sumário e às Propriedades anteriores.
 
 As origens de página/pin e de arquivo de imagem são campos separados. Alguns sites não entregam esses dados ou bloqueiam downloads; o Grimarium não inventa informações ausentes nem usa a sessão autenticada do navegador.
@@ -44,4 +44,4 @@ Projeto e manutenção: **Arddhu**. Toda codificação própria e adaptações f
 
 Documentação técnica, limitações e instruções de build no [README em inglês](README.md). Licença e procedência: [LICENSE.md](LICENSE.md) e [ATTRIBUTION.md](ATTRIBUTION.md).
 
-O plugin enumera caminhos do vault para localizar catálogos/pastas auxiliares e listar as notas no botão Conectar; não transmite esses caminhos. Inserir, copiar origem, copiar imagem e copiar uma cor escrevem na área de transferência somente por ação do usuário. Exportar grava cópias somente na pasta escolhida; Mostrar pasta usa o explorador do sistema. Não usa APIs de leitura do clipboard. Os avisos completos de licença/créditos estão incorporados em main.js; o código-fonte correspondente está no repositório e nos arquivos de código-fonte da tag.
+O plugin enumera caminhos do vault para localizar catálogos/pastas auxiliares e listar as notas no botão Conectar; não transmite esses caminhos. Inserir, copiar origem, copiar imagem e copiar uma cor escrevem na área de transferência somente por ação do usuário. A exportação em pasta usa somente a API do Obsidian, dentro do vault; para levar as imagens a outro local, baixe o ZIP. O plugin não importa o módulo de arquivos do Node; Mostrar pasta usa o explorador do sistema. Não usa APIs de leitura do clipboard. Os avisos completos de licença/créditos estão incorporados em main.js; o código-fonte correspondente está no repositório e nos arquivos de código-fonte da tag.
