@@ -8,7 +8,7 @@ Organize referências visuais sem criar uma nota para cada imagem. Importe arqui
 
 Requer Obsidian desktop 1.15.1 ou superior. Plataforma conferida: Windows. A interface inicial é em português. Esta publicação no GitHub ainda não é uma inclusão no catálogo comunitário do Obsidian.
 
-Baixe `grimarium-1.0.0.zip` em [Releases](https://github.com/arddhu-hub/grimarium/releases), extraia em `<vault>/.obsidian/plugins/grimarium/`, reabra o Obsidian e habilite **Grimarium** nos plugins comunitários. Execute **Grimarium: Criar biblioteca Grimarium**. O ID público é `grimarium`. Desative a instalação de desenvolvimento `arddhu-image-library` antes de ativar Grimarium; ambas registram a extensão `.imagelib`. Os documentos e imagens existentes não precisam ser modificados.
+Baixe `main.js`, `manifest.json` e `styles.css` em [Releases](https://github.com/arddhu-hub/grimarium/releases), copie os três arquivos para `<vault>/.obsidian/plugins/grimarium/`, reabra o Obsidian e habilite **Grimarium** nos plugins comunitários. Execute **Grimarium: Criar biblioteca Grimarium**. O ID público é `grimarium`. Desative a instalação de desenvolvimento `arddhu-image-library` antes de ativar Grimarium; ambas registram a extensão `.imagelib`. Os documentos e imagens existentes não precisam ser modificados.
 
 ## Uso
 
@@ -34,3 +34,5 @@ O [Grimorio Catalog](https://github.com/arddhu-hub/grimorio-catalog) foi descont
 Projeto e manutenção: **Arddhu**. Toda codificação própria e adaptações foram realizadas pelo **OpenAI Codex sob direção de Arddhu**. O código original do Grimorio pertence a **Frederick Andrade Pérez (Dohkku)** e conserva seus créditos. Grimarium é um derivado sob **AGPL-3.0-only**, sem garantia; não é um produto oficial do Grimorio ou do Obsidian.
 
 Documentação técnica, limitações e instruções de build no [README em inglês](README.md). Licença e procedência: [LICENSE.md](LICENSE.md) e [ATTRIBUTION.md](ATTRIBUTION.md).
+
+O plugin enumera caminhos do vault para localizar catálogos/pastas auxiliares e listar as notas no botão Conectar; não transmite esses caminhos. Inserir e copiar uma cor escrevem na área de transferência somente por ação do usuário. Não usa APIs de leitura do clipboard. Os avisos completos de licença/créditos estão incorporados em main.js; o código-fonte correspondente está no repositório e nos arquivos de código-fonte da tag.

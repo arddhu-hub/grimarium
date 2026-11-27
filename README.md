@@ -20,7 +20,7 @@ Create an `.imagelib` catalog, import images, organize tags and annotations, and
 
 Requires Obsidian **1.15.1+**, desktop. Windows is the tested platform; other desktop platforms are not yet verified. This repository release is not an Obsidian Community Plugins listing.
 
-Download `grimarium-1.0.0.zip` from [Releases](https://github.com/arddhu-hub/grimarium/releases), extract its contents into `<vault>/.obsidian/plugins/grimarium/`, reload Obsidian, then enable **Grimarium** in Community plugins. Run **Grimarium: Criar biblioteca Grimarium**. The initial interface is Portuguese.
+Download `main.js`, `manifest.json` and `styles.css` from [Releases](https://github.com/arddhu-hub/grimarium/releases), place the three files into `<vault>/.obsidian/plugins/grimarium/`, reload Obsidian, then enable **Grimarium** in Community plugins. Run **Grimarium: Criar biblioteca Grimarium**. The initial interface is Portuguese.
 
 The public plugin ID is `grimarium`. When replacing the earlier development installation (`arddhu-image-library`), disable that old plugin before enabling Grimarium: both register the same `.imagelib` document extension. Existing catalogs and images need no changes.
 
@@ -53,4 +53,10 @@ Node 20+; no npm runtime dependencies. `npm run build` produces `dist/`. `npm te
 
 Project and public maintenance: **Arddhu**. All custom coding and adaptations were produced by **OpenAI Codex under Arddhu's direction**.
 
-Grimorio's original code is by **Frederick Andrade Pérez (Dohkku)**. Grimarium adapts portions of Grimorio and is distributed under **GNU AGPL version 3 only**, without warranty. Source, build scripts, provenance and license notices accompany this release. See [ATTRIBUTION.md](ATTRIBUTION.md), [LICENSE.md](LICENSE.md) and [ICON-LICENSE.txt](ICON-LICENSE.txt). Not an official Grimorio or Obsidian product.
+Grimorio's original code is by **Frederick Andrade Pérez (Dohkku)**. Grimarium adapts portions of Grimorio and is distributed under **GNU AGPL version 3 only**, without warranty. Source and build scripts remain in the tagged repository; provenance and full license notices are also embedded in main.js. See [ATTRIBUTION.md](ATTRIBUTION.md), [LICENSE.md](LICENSE.md) and [ICON-LICENSE.txt](ICON-LICENSE.txt). Not an official Grimorio or Obsidian product.
+
+## Review disclosures
+
+- **Vault enumeration:** `vault.getFiles()` supplies paths to find catalog/asset folders for explorer visibility; `getMarkdownFiles()` supplies note choices for Connect. These APIs enumerate file paths; this is not a background scan of every note's contents. Paths are not sent to a service.
+- **Clipboard:** explicit Insert and color-copy actions write an image embed or color hexadecimal to the clipboard. Grimarium does not call clipboard read APIs. Paste reads only the paste event data delivered by the user's action.
+- **Releases:** Obsidian downloads only main.js, manifest.json and styles.css. License/attribution notices are embedded in main.js. Corresponding source and build scripts are in the repository tag and GitHub-generated source archives.

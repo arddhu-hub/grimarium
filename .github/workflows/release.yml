@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npm test
       - run: node --check dist/main.js
@@ -25,20 +26,35 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci --ignore-scripts
       - run: npm run build
-      - run: node package-release.js
-      - run: cd dist && zip -qr ../grimarium-1.0.0.zip .
-      - name: Publish version 1.0.0 once
+      - name: Attest installable assets
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            dist/main.js
+            dist/manifest.json
+            dist/styles.css
+      - name: Verify build attestations
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view 1.0.0 >/dev/null 2>&1; then
+          gh attestation verify dist/main.js --repo "$GITHUB_REPOSITORY"
+          gh attestation verify dist/styles.css --repo "$GITHUB_REPOSITORY"
+      - name: Publish manifest version once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./manifest.json').version")
+          if gh release view "$VERSION" >/dev/null 2>&1; then
             echo "Release already exists; leaving its assets unchanged."
           else
-            gh release create 1.0.0 --target "$GITHUB_SHA" --title "Grimarium 1.0.0" --notes-file RELEASE.md grimarium-1.0.0.zip dist/main.js dist/manifest.json dist/styles.css dist/LICENSE.md dist/ATTRIBUTION.md dist/ICON-LICENSE.txt
+            gh release create "$VERSION" --target "$GITHUB_SHA" --title "Grimarium $VERSION" --notes-file RELEASE.md dist/main.js dist/manifest.json dist/styles.css
           fi

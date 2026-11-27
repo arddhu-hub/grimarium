@@ -252,7 +252,7 @@ module.exports=class ImageLibraryPlugin extends Plugin{
    const parts=file.path.split('/');const index=parts.findIndex(p=>p.endsWith('.assets'));
    if(index>=0&&/^[0-9a-f-]{36}(?:\.thumb)?\.(png|jpe?g|gif|webp|bmp)$/i.test(parts.at(-1)))paths.add(parts.slice(0,index+1).join('/'));
   }
-  this.assetStyle.textContent=Array.from(paths).map(path=>'.workspace-leaf-content[data-type="file-explorer"] .nav-folder:has(> .nav-folder-title[data-path='+JSON.stringify(path)+']){display:none!important}').join('\n');
+  this.assetStyle.textContent=Array.from(paths).map(path=>'.workspace-leaf-content[data-type="file-explorer"] .nav-folder:has(> .nav-folder-title[data-path='+JSON.stringify(path)+']){display:none}').join('\n');
 
  }
  async ensureFolder(path){let at='';for(const part of path.split('/')){if(!part)continue;at=at?at+'/'+part:part;if(!this.app.vault.getAbstractFileByPath(at))await this.app.vault.createFolder(at);}}

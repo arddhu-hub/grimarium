@@ -6,6 +6,7 @@ main=main.replace("require('./catalog')",()=>wrap(core));
 main=main.replace("require('./drop')",()=>wrap(fs.readFileSync('src/drop.js','utf8')));
 main=main.replace("require('./icon')",()=>wrap(fs.readFileSync('src/icon.js','utf8')));
 fs.mkdirSync('dist',{recursive:true});
-const output='/* Based on Grimorio © 2026 Frederick Andrade Pérez. AGPL-3.0-only.\nAdaptations: OpenAI Codex under direction of Arddhu. See ATTRIBUTION.md and LICENSE.md. */\n'+main;
+const notices=['LICENSE','ATTRIBUTION.md','ICON-LICENSE.txt'].map(f=>fs.readFileSync(f,'utf8')).join('\n\n');
+const output='/*\n'+notices.replaceAll('*/','* /')+'\n*/\n'+main;
 fs.writeFileSync('dist/main.js',output.replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')),'utf8');
 for(const f of ['manifest.json','styles.css','LICENSE.md','ATTRIBUTION.md','ICON-LICENSE.txt'])fs.copyFileSync(f,'dist/'+f);
