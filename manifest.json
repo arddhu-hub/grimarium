@@ -1,0 +1,10 @@
+{
+  "id": "grimarium",
+  "name": "Grimarium",
+  "version": "1.0.0",
+  "minAppVersion": "1.15.1",
+  "description": "Local image libraries with tags, annotations, note connections and Canvas integration. Based on Grimorio.",
+  "author": "Arddhu",
+  "isDesktopOnly": true,
+  "authorUrl": "https://github.com/arddhu-hub"
+}
