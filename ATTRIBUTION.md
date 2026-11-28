@@ -16,3 +16,5 @@ Referência fixada: Grimorio 0.1.22, commit `f27a3dc9ddb495029c0b9d28ae66778f3a3
 Não foram incorporados Qt, SQLite, crates Rust, codecs, extensão de navegador ou binários do Grimorio. Não há dependências npm de runtime. Obsidian fornece sua própria API; Node/Electron e APIs Web são fornecidos pelo host. Os avisos das dependências upstream continuam no checkout de referência; não são dependências deste pacote.
 
 Grimarium mantém os avisos e a licença do upstream. O pacote público inclui fonte correspondente e scripts de build. A API do Obsidian é fornecida pelo host e não é redistribuída. A publicação no GitHub não implica aprovação no catálogo comunitário do Obsidian.
+
+A dependência `yaml` é apenas de desenvolvimento (testes), por Eemeli Aro, sob ISC; o aviso original fica em `node_modules/yaml/LICENSE` após `npm ci`. Ela não é incorporada ao plugin distribuído, que usa o parser fornecido pelo Obsidian. As ilustrações e a interface fictícia de documentação foram geradas pelo OpenAI Codex sob direção de Arddhu e seguem a licença do repositório.

@@ -1,47 +1,60 @@
 # Grimarium
 
-Na versão 1.2, Nomes/Tags/Descrição aparecem no mosaico e na grade; **Exibir** configura somente as colunas da lista. O slider redimensiona miniaturas e os cabeçalhos da lista permitem ordenar. Preferências ficam salvas por biblioteca.
+**Referências visuais para RPGs, livros e mundos, dentro do Obsidian.**
 
-Biblioteca local de imagens para Obsidian, baseada no [Grimorio](https://github.com/Dohkku/grimorio), de Frederick Andrade Pérez (Dohkku), que também inspira e é homenageado pelo projeto.
+[English](README.md) · [Guia de uso](docs/GUIDE.pt-BR.md) · [Última versão](https://github.com/arddhu-hub/grimarium/releases/latest) · [Novidades da 1.3.0](docs/releases/1.3.0.pt-BR.md)
 
-Organize referências visuais sem criar uma nota para cada imagem. Importe arquivos por arraste, colagem ou seleção; edite tags e anotações; alterne mosaico, grade e lista; conecte notas e use as imagens no Canvas. A imagem continua sendo um arquivo real no vault. O Grimorio não precisa estar aberto ou instalado.
+Guarde imagens como arquivos reais do vault, organize um catálogo visual, desenvolva referências em notas Markdown, comente detalhes por recortes e monte pranchas no Canvas. **Notas de imagem são opcionais**: o plugin não cria uma nota para cada arquivo. Sem aplicativo externo, conta, assinatura de IA ou serviço pago.
 
-## Instalação
+![Biblioteca fictícia do Grimarium](docs/images/gallery.png)
 
-Requer Obsidian desktop 1.15.1 ou superior. Plataforma conferida: Windows. A interface inicial é em português. Esta publicação no GitHub ainda não é uma inclusão no catálogo comunitário do Obsidian.
+*Demonstração fictícia capturada em navegador no Linux, com o código compilado do plugin em uma interface de testes. Não é uma captura do Obsidian instalado. Ilustrações e textos foram criados para a demonstração; nenhum dado de vault pessoal foi usado. [Como os prints foram feitos](docs/DEMO.md).*
 
-Baixe `main.js`, `manifest.json` e `styles.css` em [Releases](https://github.com/arddhu-hub/grimarium/releases), copie os três arquivos para `<vault>/.obsidian/plugins/grimarium/`, reabra o Obsidian e habilite **Grimarium** nos plugins comunitários. Execute **Grimarium: Criar biblioteca Grimarium**. O ID público é `grimarium`. Desative a instalação de desenvolvimento `arddhu-image-library` antes de ativar Grimarium; ambas registram a extensão `.imagelib`. Os documentos e imagens existentes não precisam ser modificados.
+## Da referência à criação
 
-## Uso
+- **Biblioteca visual:** mosaico, grade e lista, busca, tags, anotação, estrelas e paleta.
+- **Nota da imagem:** escrita livre com anotação e tags sincronizadas nos dois sentidos.
+- **Recortes comentados:** registre o detalhe que importa, na própria nota, mantendo o original.
+- **Prancha de criação:** reúna imagens selecionadas, comentários, origens e notas num Canvas nativo.
+- **Organização:** seleção múltipla, ações em lote, lixeira/restauração, versões, rotação, desfazer, duplicatas e integridade.
+- **Uso nas notas:** copie o embed ou a imagem, conecte notas existentes e exporte por ZIP ou pasta do vault.
 
-- Selecione uma imagem para abrir prévia, estrelas, paleta, tags, anotação e informações na lateral.
-- Os campos salvam automaticamente ao concluir a edição/sair do campo; tags também aceitam Enter e vírgula. O botão Salvar foi removido.
-- **Conectar** relaciona uma nota existente. **Inserir** copia `![[caminho/da/imagem]]` para colar na nota desejada.
-- **Ver imagem** abre uma nova aba. **Abrir imagem** mostra uma ampliação: scroll amplia/reduz, arraste move e duplo clique ajusta novamente.
-- **Criar Canvas** gera um Canvas nativo com a imagem.
-- Clique na prévia lateral ou dê duplo clique na galeria para abrir o zoom. No zoom, use ←/→ ou os botões para navegar; Esc fecha.
-- **Copiar origem** prioriza a página/pin e usa a URL da imagem como alternativa. **Copiar imagem** copia a imagem para outros aplicativos. **Mostrar pasta** abre o explorador com o arquivo selecionado.
-- Ctrl/clique alterna seleção e Shift/clique seleciona um intervalo na ordem visível. A barra da seleção oferece tags, mover, exportar e lixeira. O botão direito reúne ações individuais e em lote, incluindo remover tags.
-- **Biblioteca** abre Lixeira, Desfazer, Verificar integridade e Detectar duplicatas. A lixeira permite restaurar registros e preserva os arquivos físicos.
-- **Nova versão** aceita um arquivo do computador ou do vault. Girar cria uma versão PNG; o original permanece disponível no painel Versões. Escolher uma versão muda a imagem ativa do registro, sem alterar arquivos já inseridos em notas.
-- Mover transfere registros e metadados entre bibliotecas do mesmo vault, mantendo os caminhos dos arquivos para preservar notas e Canvas.
-- Exportar permite baixar um ZIP ou copiar as imagens ativas selecionadas para uma nova subpasta dentro do vault, com JSON de metadados opcional. Versões inativas não são copiadas.
-- Clique no espaço vazio para limpar a seleção. Ao abrir uma nota, a lateral volta ao Sumário e às Propriedades anteriores.
+## Novidades da 1.3
 
-As origens de página/pin e de arquivo de imagem são campos separados. Alguns sites não entregam esses dados ou bloqueiam downloads; o Grimarium não inventa informações ausentes nem usa a sessão autenticada do navegador.
+Selecione uma imagem e use **Criar nota**. A anotação curta e as tags passam a ser editáveis tanto no painel quanto na nota; o restante do texto fica livre. Mudanças compatíveis são combinadas e conflitos preservam os dois lados para você escolher.
 
-## Preservação e limites
+![Nota fictícia com anotação, desenvolvimento e detalhe](docs/images/note.png)
 
-Catálogo `.imagelib` em JSON e imagens em `.assets` permanecem no vault após desinstalar. As pastas auxiliares ficam ocultas no explorador enquanto o plugin está ativo; há um comando para exibi-las. Faça backup do catálogo e das pastas de arquivos juntos, preservando os caminhos relativos à raiz do vault.
+Use **Recortar** para selecionar uma área e acrescentá-la à nota com um comentário. Para reunir referências, selecione várias imagens e clique em **Prancha**.
 
-Use uma aba editável por catálogo. Renomear arquivos com o catálogo fechado não repara seus caminhos automaticamente. Tags e conexões em JSON não se integram automaticamente aos painéis Tags/Backlinks nativos. Coleções grandes ainda precisam de avaliação de desempenho. Não há editor completo de imagens nem assistente genérico de importação do Grimorio. Desfazer guarda até 20 operações na sessão atual e preserva arquivos criados por importações/versões. Mudanças de conteúdo externas podem impedir o desfazer para evitar sobrescrita. Rotação de GIF animado gera uma versão estática; o original animado permanece intacto. A detecção de duplicatas compara bytes, não semelhança visual. A relocalização corrige referências do catálogo, sem reescrever notas ou Canvas arbitrários.
+![Recorte comentado em demonstração fictícia](docs/images/crop.png)
 
-O [Grimorio Catalog](https://github.com/arddhu-hub/grimorio-catalog) foi descontinuado em favor do Grimarium. Seu histórico continua disponível. Veja [MIGRATION.md](MIGRATION.md) antes de migrar uma biblioteca antiga.
+![Prancha fictícia em Canvas](docs/images/canvas.png)
 
-## Créditos
+[Passo a passo completo](docs/GUIDE.pt-BR.md) · [Notas detalhadas da versão](docs/releases/1.3.0.pt-BR.md)
 
-Projeto e manutenção: **Arddhu**. Toda codificação própria e adaptações foram realizadas pelo **OpenAI Codex sob direção de Arddhu**. O código original do Grimorio pertence a **Frederick Andrade Pérez (Dohkku)** e conserva seus créditos. Grimarium é um derivado sob **AGPL-3.0-only**, sem garantia; não é um produto oficial do Grimorio ou do Obsidian.
+## Instalar e começar
 
-Documentação técnica, limitações e instruções de build no [README em inglês](README.md). Licença e procedência: [LICENSE.md](LICENSE.md) e [ATTRIBUTION.md](ATTRIBUTION.md).
+Requer **Obsidian desktop 1.15.1+**. Windows é a plataforma principal de teste nativo; os testes de navegador no Ubuntu não equivalem a validar todo o aplicativo no Linux ou macOS. A interface inicia em inglês; selecione **Settings → Grimarium → Interface language → Português** para usar a tradução. Nomes, tags e textos da biblioteca não são traduzidos automaticamente.
 
-O plugin enumera caminhos do vault para localizar catálogos/pastas auxiliares e listar as notas no botão Conectar; não transmite esses caminhos. Inserir, copiar origem, copiar imagem e copiar uma cor escrevem na área de transferência somente por ação do usuário. A exportação em pasta usa somente a API do Obsidian, dentro do vault; para levar as imagens a outro local, baixe o ZIP. O plugin não importa o módulo de arquivos do Node; Mostrar pasta usa o explorador do sistema. Não usa APIs de leitura do clipboard. Os avisos completos de licença/créditos estão incorporados em main.js; o código-fonte correspondente está no repositório e nos arquivos de código-fonte da tag.
+Use a listagem do Obsidian, quando disponível, ou baixe `main.js`, `manifest.json` e `styles.css` em [Releases](https://github.com/arddhu-hub/grimarium/releases). Coloque os três arquivos em `<vault>/.obsidian/plugins/grimarium/`, reabra e habilite Grimarium. Na paleta de comandos, execute **Grimarium: Criar biblioteca Grimarium** e importe as imagens.
+
+O ID público é `grimarium`. Desative a instalação antiga de desenvolvimento `arddhu-image-library` antes de habilitar o plugin; ambas registram `.imagelib`. Catálogos existentes continuam compatíveis. [Grimorio Catalog](https://github.com/arddhu-hub/grimorio-catalog) foi descontinuado em favor do Grimarium; consulte [MIGRATION.md](MIGRATION.md).
+
+## Dados, limites e privacidade
+
+O catálogo é JSON `.imagelib`; imagens e miniaturas são arquivos comuns; as notas opcionais são Markdown e as pranchas são Canvas. Desinstalar não apaga nada disso. Faça backup de catálogos, notas e assets juntos, preservando caminhos relativos ao vault. Pastas antigas podem continuar sendo usadas após mover catálogos.
+
+A sincronização cuida apenas da anotação delimitada e das tags YAML. Não remova os marcadores nem o identificador da imagem. Tags válidas em notas entram no índice nativo; tags e vínculos apenas no JSON não alimentam Tags/Backlinks automaticamente. Cartões de texto no Canvas são cópias do momento da criação, sem sincronização posterior.
+
+Desfazer guarda até 20 operações da sessão e preserva arquivos criados. A lixeira não apaga arquivos físicos. A exportação copia as imagens ativas, com JSON opcional; não inclui como arquivos as notas, recortes ou versões inativas. Fontes da web podem omitir dados ou bloquear downloads, e duplicatas são verificadas por conteúdo exato, sem busca por semelhança visual. Use uma aba editável por catálogo.
+
+O plugin usa as APIs do vault para ler/gravar e não importa `fs` no arquivo distribuído. Copiar imagem, embed, origem e cor escreve na área de transferência por ação explícita. Não há leitura do clipboard fora dos eventos de colagem. Rede é usada em importações de URL solicitadas. [Guia e recuperação](docs/GUIDE.pt-BR.md) · [Formato](FORMAT.md) · [Validação](VALIDATION.md).
+
+## Desenvolvimento e créditos
+
+Build e testes: `npm ci --ignore-scripts`, `npm run build`, `npm test`. Não há dependência npm de runtime; `yaml` é apenas de desenvolvimento para testes. As capturas Linux fictícias são reproduzíveis pelos scripts em `tools/` e não substituem testes no Obsidian instalado.
+
+Projeto e manutenção: **Arddhu**. Toda codificação própria e adaptações pelo **OpenAI Codex sob direção de Arddhu**. Baseado em partes do [Grimorio](https://github.com/Dohkku/grimorio), de **Frederick Andrade Pérez (Dohkku)**, que inspira e é homenageado pelo projeto.
+
+**AGPL-3.0-only**, sem garantia. Autoria original e avisos de dependências foram preservados. Não é um produto oficial do Grimorio ou do Obsidian. [Licença](LICENSE.md) · [Procedência](ATTRIBUTION.md) · [Ícone](ICON-LICENSE.txt).

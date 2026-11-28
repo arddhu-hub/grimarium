@@ -1,68 +1,82 @@
 # Grimarium
 
-[Português](README.pt-BR.md)
+**Visual references for RPGs, books and fictional worlds, inside Obsidian.**
 
-A local image library for Obsidian desktop, based on and paying tribute to [Grimorio](https://github.com/Dohkku/grimorio) by Frederick Andrade Pérez (Dohkku).
+[Português](README.pt-BR.md) · [User guide](docs/GUIDE.md) · [Latest release](https://github.com/arddhu-hub/grimarium/releases/latest) · [What's new in 1.3.0](docs/releases/1.3.0.md)
 
-Create an `.imagelib` catalog, import images, organize tags and annotations, and connect visual references to your notes. Images are real files in your vault: no Markdown note is created for each image, and no separate application is required.
+Keep images as real vault files. Organize references in a visual catalog, develop selected images into Markdown notes, annotate details with commented crops and assemble native Canvas creation boards. No note is created for every image; image notes are optional. No external application, AI subscription or paid service is required.
 
-## Features
+![Grimarium fictional reference library](docs/images/gallery.png)
 
-- Drag/drop, paste and file import for JPEG, PNG, WebP, GIF and BMP.
-- Public image URL and HTML drag capture; when a page URL is supplied, Grimarium can try its public Open Graph image. Some sites require login or block downloads. Page and image URLs are stored separately when available; missing origins are never invented.
-- Proportional mosaic, grid and list modes; document-specific thumbnail size and metadata visibility.
-- Tags with existing-tag suggestions, annotations, star ratings and local color palettes.
-- Image inspector and separate action pane; pop-out windows get their own panels.
-- Copy a ready-to-paste image embed, connect notes, create native Canvas files, open images in separate tabs, or use a lightbox with scroll zoom and pan.
-- Search names, annotations, tags, origins and note paths; `tag:example`, `-tag:example`, and quoted phrases.
+*Fictional Linux browser demonstration of the compiled plugin in a test shell, not a screenshot of installed Obsidian. All illustrations, notes and names were created for this demo; no personal vault data was used. [Screenshot provenance and reproduction](docs/DEMO.md).*
 
-## New in 1.2
+## From reference to creation
 
-Ctrl/Cmd-click and Shift-click select multiple images for batch tags, transfer, export and trash. Right-click opens image and selection actions. Click the inspector preview or double-click a gallery image for lightbox zoom, with arrow-key/previous/next navigation. Fields autosave when editing ends; the Save button is removed. Copy source, copy image and reveal in system file explorer are explicit user actions.
+| Workflow | What Grimarium provides |
+|---|---|
+| Gather | File import, drop/paste and public image URL capture; page/pin and file origins remain distinct |
+| Organize | Mosaic, Grid and sortable/customizable List; tags, annotations, stars, palettes and search |
+| Develop | Optional Markdown image notes with two-way annotation and YAML-tag sync |
+| Study details | Rectangle crops with comments appended to the image note, preserving originals |
+| Build a brief | Native Canvas boards with selected images, comment cards, origins and image-note nodes |
+| Maintain | Multi-selection, batch actions, restoreable trash, versions, rotation, session undo, exact duplicate checks and missing-file relocalization |
+| Use elsewhere | Copy embeds, image pixels and origins; connect existing notes; export ZIP or to a vault folder |
 
-The Library menu includes restoreable trash, undo, integrity checking/relocalization and exact-content duplicate detection. Versions and non-destructive 90-degree rotations retain original files. Cross-catalog transfer keeps UUIDs, metadata and actual file paths intact. Export offers a ZIP download or a fresh folder inside the vault, with selected active images and optional JSON metadata. The distributed plugin does not import the Node filesystem module. Inactive version files are not exported. See [FORMAT.md](FORMAT.md) for persistence and undo limits.
+## New in 1.3
 
-## Install
+Create an image note only when a reference needs more writing. Edit its Annotation section or YAML tags in Markdown, or edit them in the inspector. Compatible changes merge; conflicts retain both sides for an explicit choice. Free Development text and crop comments stay ordinary Markdown.
 
-Requires Obsidian **1.15.1+**, desktop. Windows is the tested platform; other desktop platforms are not yet verified. This repository release is not an Obsidian Community Plugins listing.
+![Fictional image note with annotation and a commented detail](docs/images/note.png)
 
-Download `main.js`, `manifest.json` and `styles.css` from [Releases](https://github.com/arddhu-hub/grimarium/releases), place the three files into `<vault>/.obsidian/plugins/grimarium/`, reload Obsidian, then enable **Grimarium** in Community plugins. Run **Grimarium: Criar biblioteca Grimarium**. The initial interface is Portuguese.
+Select a detail with **Crop**, explain why it matters and append it to the note. Select several references and use **Board** to create an editable `.canvas` composition.
 
-The public plugin ID is `grimarium`. When replacing the earlier development installation (`arddhu-image-library`), disable that old plugin before enabling Grimarium: both register the same `.imagelib` document extension. Existing catalogs and images need no changes.
+![Fictional reference crop](docs/images/crop.png)
 
-## Data ownership
+![Fictional native Canvas board preview](docs/images/canvas.png)
 
-Catalogs are readable JSON files in the vault. Originals and PNG thumbnails live in an adjacent `<catalog>.assets` folder. Uninstalling Grimarium leaves them intact. Grimarium hides these folders in the file explorer while active; its “Mostrar/ocultar pastas de imagens no explorador” command reveals them again.
+See the [English guide](docs/GUIDE.md), [complete Portuguese guide](docs/GUIDE.pt-BR.md) and [1.3.0 release notes](docs/releases/1.3.0.md) for instructions and limits.
 
-Back up the catalog and its image folders together. Image paths are relative to the vault root, so moving a catalog does not automatically move its assets. To transfer to a different vault, preserve the relative paths. See [FORMAT.md](FORMAT.md).
+## Install and start
 
-Grimarium uses no AI service, paid service, account or background sync. Network requests happen only for user-requested URL imports. Existing Obsidian sync/backup tools may sync ordinary vault files independently.
+Requires **Obsidian desktop 1.15.1+**. Windows is the primary native test platform. Ubuntu browser-test coverage does not establish full native Linux/macOS Obsidian support. English is the default UI; Portuguese is available in **Settings → Grimarium → Interface language**. User content is never automatically translated.
 
-## Grimorio Catalog is discontinued
+Install through the Obsidian listing if available, or download `main.js`, `manifest.json` and `styles.css` from [Releases](https://github.com/arddhu-hub/grimarium/releases), place them in `<vault>/.obsidian/plugins/grimarium/`, reload and enable Grimarium. Run **Grimarium: Create Grimarium library** from the command palette, then import images.
 
-[Grimorio Catalog](https://github.com/arddhu-hub/grimorio-catalog) was the earlier integration with the external Grimorio application. **Grimarium is its successor**, with independent local editing. Keep backups of the original Grimorio library and the old plugin's data before migrating. Grimarium does not automatically open `.grimorio` documents. See [MIGRATION.md](MIGRATION.md).
+The public plugin ID is `grimarium`. Disable the earlier development plugin `arddhu-image-library` before enabling it: both register `.imagelib`. Existing catalogs remain compatible. The [Grimorio Catalog integration](https://github.com/arddhu-hub/grimorio-catalog) is discontinued in favor of Grimarium; see [MIGRATION.md](MIGRATION.md).
 
-## Current limits
+## Your data remains yours
 
-- Use one writable tab/window per catalog; simultaneous catalog editing has no conflict resolution.
-- Rename events update catalogs currently open in Grimarium. Closed catalogs are not automatically repaired if their image files are moved elsewhere.
-- JSON tags and note connections do not automatically appear in native Tags/Backlinks panels. Pasted image embeds use Obsidian's native file links.
-- Galleries lazy-load real thumbnails but create all matching cards; very large collections are not benchmarked.
-- Interrupted imports can leave unreferenced image files. There is no automatic destructive cleanup.
-- No crop/full image editor or generic Grimorio import wizard. Rotating animated input creates a static PNG version; originals remain intact. Undo is session-local (20 operations), and detects conflicting content changes. Relocalization changes catalog references; it does not rewrite arbitrary note or Canvas content.
+Catalogs are UTF-8 JSON `.imagelib` documents; image files and thumbnails are ordinary vault files; optional notes are Markdown and boards are native Canvas. Uninstalling does not delete any of them. Back up catalogs, notes and asset folders together, preserving vault-relative paths. Old asset folders may still be shared after catalog moves.
 
-## Build and verification
+- Image-note sync manages only annotation markers and YAML tags. Invalid metadata or conflicts pause rather than silently replacing text. Use one writable tab per catalog. Saved note changes are observed; unsaved editor buffers are not.
+- Canvas text cards are snapshots; they do not synchronize later. Image/note nodes reference real files.
+- JSON catalog tags/connections alone do not populate native Tags/Backlinks. Native-valid tags on an attached Markdown note can be indexed by Obsidian.
+- Trash and undo preserve physical files. Undo is session-local, up to 20 operations. Undoing a crop record does not remove free Markdown blocks.
+- Export copies selected active image files, with optional JSON; attached notes, crops and inactive versions are not copied as files. ZIP limits are 4 GiB/65,535 entries.
+- Web sources may block downloads, require login or omit origins. Missing origin information is never invented. Exact duplicate detection is not visual similarity detection. Very large collections remain unbenchmarked.
 
-Node 20+; no npm runtime dependencies. `npm run build` produces `dist/`. `npm test` runs the core and simulated-host tests after building. Tests cover import persistence, deduplication, metadata, tags, ratings, view modes, sidebar lifecycle, multiple-window routing, clipboard embeds and encoding. They do not replace real Obsidian/clipboard/site validation. See [VALIDATION.md](VALIDATION.md).
+Details: [data format](FORMAT.md), [guide](docs/GUIDE.md) and [validation](VALIDATION.md).
+
+## Build, tests and documentation demo
+
+Node 20+ and Python are used by the tests. `yaml` is a development-only dependency; the distributed plugin uses Obsidian's own parser and has no npm runtime dependency.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+npm test
+```
+
+Build output is in `dist/`. Tests cover persistence, sync conflicts, note rename, original preservation, crops, Canvas validity, export, sidebar lifecycle, imports and encoding. [Demo instructions](docs/DEMO.md) reproduce the separate Linux browser captures using fictional files. Neither the simulated host nor the demo replaces installed-Obsidian/native OS testing.
+
+## Permissions and network
+
+The plugin enumerates vault paths to locate catalogs, images and notes. File reads/writes use the Obsidian Vault API; the distributed plugin does not import Node's filesystem module. Network requests occur for user-requested URL imports. Copy actions explicitly write embeds, native images, source URLs or colors to the clipboard; the plugin does not call clipboard read APIs. Paste uses only event data provided by the user action. Reveal opens the system explorer at a selected local image. Existing Obsidian sync tools may sync ordinary files independently.
 
 ## Credits and license
 
-Project and public maintenance: **Arddhu**. All custom coding and adaptations were produced by **OpenAI Codex under Arddhu's direction**.
+Project and maintenance: **Arddhu**. All original coding and adaptations: **OpenAI Codex under direction of Arddhu**.
 
-Grimorio's original code is by **Frederick Andrade Pérez (Dohkku)**. Grimarium adapts portions of Grimorio and is distributed under **GNU AGPL version 3 only**, without warranty. Source and build scripts remain in the tagged repository; provenance and full license notices are also embedded in main.js. See [ATTRIBUTION.md](ATTRIBUTION.md), [LICENSE.md](LICENSE.md) and [ICON-LICENSE.txt](ICON-LICENSE.txt). Not an official Grimorio or Obsidian product.
+Based in part on, and paying tribute to, [Grimorio](https://github.com/Dohkku/grimorio), originally by **Frederick Andrade Pérez (Dohkku)**. Original authorship and dependency notices are retained. **GNU AGPL version 3 only**, without warranty. Not an official Grimorio or Obsidian product.
 
-## Review disclosures
-
-- **Vault enumeration:** `vault.getFiles()` supplies paths to find catalog/asset folders for explorer visibility; `getMarkdownFiles()` supplies note choices for Connect. These APIs enumerate file paths; this is not a background scan of every note's contents. Paths are not sent to a service.
-- **Clipboard:** explicit Insert, source-copy, image-copy and color-copy actions write an embed, source URL, native image or color to the clipboard. Grimarium does not call clipboard read APIs. Paste reads only the paste event data delivered by the user's action.
-- **Releases:** Obsidian downloads only main.js, manifest.json and styles.css. License/attribution notices are embedded in main.js. Corresponding source and build scripts are in the repository tag and GitHub-generated source archives.
+See [ATTRIBUTION.md](ATTRIBUTION.md), [LICENSE.md](LICENSE.md) and [ICON-LICENSE.txt](ICON-LICENSE.txt). Release bundles embed the full notices; corresponding source is available in the repository and release tag.

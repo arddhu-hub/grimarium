@@ -1,7 +1,7 @@
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
 const C=require('./catalog');
 const clone=value=>JSON.parse(JSON.stringify(value));
-function content(text){const doc=C.parseCatalog(text);delete doc.display;return JSON.stringify(doc);}
+function content(text){const doc=C.parseCatalog(text);delete doc.display;for(const item of doc.items)if(item.attachedNote){delete item.attachedNote.sync;delete item.attachedNote.conflict;}return JSON.stringify(doc);}
 const imageFields=['file','thumbnail','hash','hashAlgorithm','width','height','size','palette'];
 function imageState(item){return Object.fromEntries(imageFields.filter(k=>item[k]!==undefined).map(k=>[k,clone(item[k])]));}
 function applyImage(item,state){for(const k of imageFields)delete item[k];Object.assign(item,imageState(state));}
@@ -14,20 +14,20 @@ function selectIds(ids,id,items,{toggle=false,range=false,anchor}={}){
 class Operations{
  constructor(storage){this.storage=storage;this.history=[];this.queue=Promise.resolve();}
  enqueue(fn){const task=this.queue.then(fn);this.queue=task.catch(()=>{});return task;}
- async transaction(paths,label,edit){return this.enqueue(async()=>{
+ async transaction(paths,label,edit,options={}){return this.enqueue(async()=>{
   paths=[...new Set(paths)];const before={},docs={};
   for(const path of paths){before[path]=await this.storage.read(path);docs[path]=C.parseCatalog(before[path]);}
   const result=await edit(docs);const after={};for(const path of paths){after[path]=JSON.stringify(docs[path],null,2);C.parseCatalog(after[path]);}
   const written=[];
   try{for(const path of paths){if(after[path]===before[path])continue;if(await this.storage.read(path)!==before[path])throw Error('O catálogo mudou durante a operação: '+path);await this.storage.write(path,after[path]);written.push(path);}}
   catch(error){const failures=[];for(const path of written.reverse())try{await this.storage.write(path,before[path]);}catch(e){failures.push(path);}if(failures.length)throw Error('Falha ao reverter: '+failures.join(', ')+'. '+error.message);throw error;}
-  if(written.length){this.history.push({label,before,after});if(this.history.length>20)this.history.shift();}
+  if(written.length&&options.history!==false){this.history.push({label,before,after});if(this.history.length>20)this.history.shift();}
   return {docs,result};
  });}
  async undo(){return this.enqueue(async()=>{
   const entry=this.history.at(-1);if(!entry)throw Error('Nenhuma ação para desfazer nesta sessão');
   const current={},restored={};
-  for(const path of Object.keys(entry.after)){current[path]=await this.storage.read(path);if(content(current[path])!==content(entry.after[path]))throw Error('O catálogo mudou desde a ação. Desfazer foi bloqueado para preservar essas alterações.');const doc=C.parseCatalog(entry.before[path]);doc.display=C.parseCatalog(current[path]).display;restored[path]=JSON.stringify(doc,null,2);}
+  for(const path of Object.keys(entry.after)){current[path]=await this.storage.read(path);if(content(current[path])!==content(entry.after[path]))throw Error('O catálogo mudou desde a ação. Desfazer foi bloqueado para preservar essas alterações.');const doc=C.parseCatalog(entry.before[path]),now=C.parseCatalog(current[path]);doc.display=now.display;for(const item of doc.items){const active=now.items.find(i=>i.id===item.id);if(item.attachedNote&&active?.attachedNote?.path===item.attachedNote.path){item.attachedNote.sync=active.attachedNote.sync;delete item.attachedNote.conflict;}}restored[path]=JSON.stringify(doc,null,2);}
   const written=[];try{for(const path of Object.keys(entry.before)){if(await this.storage.read(path)!==current[path])throw Error('O catálogo mudou durante a restauração: '+path);await this.storage.write(path,restored[path]);written.push(path);}}
   catch(error){for(const path of written)await this.storage.write(path,current[path]);throw error;}
   this.history.pop();return entry;

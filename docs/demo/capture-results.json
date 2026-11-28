@@ -1,0 +1,37 @@
+{
+  "platform": "Linux",
+  "browser": "Chromium headless",
+  "fixture": "fictional in-memory vault only",
+  "results": [
+    {
+      "scene": "gallery",
+      "passed": true,
+      "bytes": 184249
+    },
+    {
+      "scene": "note",
+      "passed": true,
+      "bytes": 119494
+    },
+    {
+      "scene": "crop",
+      "passed": true,
+      "bytes": 117248
+    },
+    {
+      "scene": "canvas",
+      "passed": true,
+      "bytes": 139953
+    },
+    {
+      "scene": "list",
+      "passed": true,
+      "bytes": 148860
+    },
+    {
+      "scene": "crop-save",
+      "passed": true,
+      "bytes": 188906
+    }
+  ]
+}

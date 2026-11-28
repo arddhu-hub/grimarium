@@ -17,3 +17,11 @@ Native Electron clipboard, OS file reveal/directory picker, actual installed-Obs
 ## 1.2.1 validation
 
 30 local tests pass. ZIP archives are checked by Python zipfile, including CRC and Unicode metadata. Vault export tests exercise only mocked Vault APIs, unique destinations and traversal rejection. A release-bundle regression test rejects Node filesystem imports. Download dispatch/Blob cleanup is simulated; actual OS download behavior still requires user validation in Obsidian. The community scanner must run against 1.2.1 to confirm its review result.
+
+## 1.3.0 validation
+
+Node tests add optional note creation, a real development-only YAML parser, both sync directions, free-text/custom YAML preservation, independent-field merge, conflicts/stale resolution, invalid markup/ownership, concurrent Markdown edits, closed-catalog notes, note rename, synchronized undo, crop geometry and native Canvas node/edge/layout validity. The production bundle continues using Obsidian's YAML parser, with no runtime npm dependency or Node filesystem import.
+
+The separate Ubuntu/Chromium demonstration executes the compiled plugin in a fictional in-memory vault. It verifies panel-to-note and note-to-panel edits, List label visibility, actual pointer-selected crop output dimensions, note insertion and original preservation. Captures are labeled fictional; the shell/Markdown/Canvas adapters are not native Obsidian. See docs/DEMO.md and docs/demo/capture-results.json. Installed-Obsidian theme/layout, native clipboard and OS integrations still need real-user validation; Linux browser coverage is not a claim of full native Linux Obsidian support.
+
+Final 1.3.0 check: 47 Node tests pass. All six Ubuntu browser scenes pass, including language switching/persistence without modifying user content; documentation captures and fictional data are entirely English. English is the default UI and Portuguese is selectable in plugin settings.

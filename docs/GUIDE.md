@@ -1,0 +1,55 @@
+# Grimarium user guide
+
+[Português — guia completo](GUIDE.pt-BR.md) · [README](../README.md) · [Data format](../FORMAT.md)
+
+Grimarium stores visual references as real image files and a JSON `.imagelib` catalog, without creating a note for every image. Markdown image notes are optional.
+
+All screenshots are **fictional demonstrations**, captured in Chromium on Ubuntu with the compiled plugin running in an Obsidian-shaped test host. They are not captures of installed Obsidian, and contain no private vault data. See [reproduction instructions](DEMO.md).
+
+![Fictional image library and inspector](images/gallery.png)
+
+## Start
+
+The interface defaults to English. Choose **Settings → Grimarium → Interface language → Português** for Portuguese. Language changes do not translate or rename your images, notes, tags or annotations.
+
+Enable Grimarium (Obsidian desktop 1.15.1+), run **Create Grimarium library**, then import PNG/JPEG/WebP/GIF/BMP by file picker, drop or paste. Select an image to edit metadata. Fields autosave when editing ends; tags also accept Enter or commas. Mosaic, Grid and List share a thumbnail slider. List supports column selection and sortable headers. Gallery labels are hidden in List.
+
+## Optional image notes
+
+**Create note** asks for a vault-relative `.md` path, proposes `Notas de imagens/Name.md` and adds a numeric suffix if necessary. It creates a note with an image embed, YAML tags, an Annotation section, free Development text and source information when present. The action then becomes **Open note**. **Connect** remains an ordinary link to an existing note; those notes are not automatically converted to synchronized image notes.
+
+![Fictional image note with free writing and detail](images/note.png)
+
+Annotation text between `grimarium:annotation:start`/`grimarium:annotation:end` HTML comments and the YAML `tags` property sync in both directions. Other note text stays free. Keep those markers, the YAML block and `grimarium.imageId`. YAML formatting may be normalized when tags change; other property values are preserved, but YAML comments may not be. Native-valid tags become visible to Obsidian's native tag index through the note; catalog tags containing spaces do not become valid native tags automatically.
+
+Synchronization uses saved file changes, including when the catalog is closed. Compatible edits in different fields merge. Incompatible edits to the same field preserve both sides and expose **Resolve conflict** in the inspector. Choose catalog or Markdown annotation/tags explicitly; unrelated prose is never replaced. Stale choices are rejected. Missing notes, invalid YAML, removed markers or mismatched IDs pause sync with a notice. Repair/restore the note and save another edit. Renaming notes in Obsidian updates indexed attachments. Keep one writable tab per catalog.
+
+## Commented reference crops
+
+Choose **Crop**, drag a rectangle, enter a comment and select **Add to note**. If needed, Grimarium offers to create the image note first. It writes a separate PNG and appends an embed and comment to that note; it does not replace the original or add a gallery record. Coordinates/source are stored for provenance. Edit the comment freely in Markdown; the historical comment in the catalog crop record is not reverse-synchronized. Animated inputs yield static crops.
+
+![Fictional crop selection](images/crop.png)
+
+## Native Canvas boards
+
+Ctrl/Cmd-click or Shift-click to select images, then **Board**. The generated native `.canvas` uses up to three references per row: image, text card with annotation/tags/source and a file node for the attached note, if any. **Create Canvas** does the same for one image.
+
+![Fictional Canvas board](images/canvas.png)
+
+Edit/rearrange the Canvas freely. Text cards are snapshots at creation time, not live synchronized fields. File nodes reference actual vault files.
+
+## Existing workflows
+
+- Click the inspector preview or double-click a card to zoom; wheel zooms, drag pans, arrows/previous/next navigate the visible order, Escape closes.
+- Right-click offers image and selection actions. Batch tags/removal, record transfer, export and trash are supported.
+- Insert copies a native image embed; Copy Image copies visual content; Copy Source prefers the page/pin URL; Reveal opens the system explorer at the image.
+- Versions and rotations retain originals. Existing embeds keep the particular image path originally inserted.
+- Cross-catalog moves preserve record IDs, metadata and actual file paths, so existing embeds remain valid.
+
+## Library tools and data ownership
+
+The **Library** menu provides restoreable trash, 20-operation session undo, exact-byte duplicate checks, missing-file relocalization and release news. Undo retains created files; undoing a crop record does not delete the free Markdown block. Trash never physically deletes images. Duplicate detection is not visual similarity detection. Relocalization does not rewrite arbitrary Markdown/Canvas text.
+
+Export selected active images as ZIP or into a fresh vault subfolder, optionally with JSON. Attached notes, crops and inactive version files are not copied; their recorded paths remain in metadata. ZIP limits are 4 GiB/65,535 entries.
+
+Back up catalogs, notes and image folders together, preserving vault-relative paths. Uninstalling does not delete them. No paid/AI service is required. URL imports make explicit user-requested network requests; public sources can block downloads or omit origin data. Clipboard/reveal actions are explicit. The distributed plugin does not import Node's filesystem module. See [FORMAT.md](../FORMAT.md) for detailed persistence, limits and recovery behavior.
