@@ -1,7 +1,7 @@
 {
   "id": "grimarium",
   "name": "Grimarium",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "minAppVersion": "1.15.1",
   "description": "Visual reference libraries for RPGs, books and worlds, with image notes, commented crops and Canvas boards. Based on Grimorio.",
   "author": "Arddhu",

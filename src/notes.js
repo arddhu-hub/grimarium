@@ -9,15 +9,43 @@ function parse(text,yaml){
  const front=/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);if(!front)throw Error('A nota anexada precisa manter o YAML inicial');
  const data=yaml.parse(front[1]);if(!data||typeof data!=='object'||Array.isArray(data))throw Error('YAML da nota inválido');
  const a=text.indexOf(START,front[0].length),b=text.indexOf(END,a+START.length);
- if(a<0||b<0||text.indexOf(START,a+START.length)>=0||text.indexOf(END,b+END.length)>=0)throw Error('Mantenha um único par de marcadores da Anotação na nota');
- const raw=text.slice(a+START.length,b);const note=raw.replace(/^\r?\n/,'').replace(/\r?\n$/,'').replace(/\r\n/g,'\n');
- return {data,state:{note,tags:tags(data.tags)},frontEnd:front[0].length,start:a,end:b};
+ let start,end,legacy=false;
+ if(a>=0||text.includes(END)){
+  if(a<0||b<0||text.indexOf(START,a+START.length)>=0||text.indexOf(END,b+END.length)>=0)throw Error('Mantenha um único par de marcadores da Anotação na nota');
+  start=a+START.length;end=b;legacy=true;
+ }else{
+  // Only a level-two managed heading delimits the short annotation. Ignore
+  // heading-like text inside fenced code blocks and preserve every other section.
+  const headings=[];let offset=front[0].length,fence=null;
+  for(const line of text.slice(offset).split(/(?<=\n)/)){
+   const match=/^ {0,3}(`{3,}|~{3,})/.exec(line);
+   if(match){if(!fence)fence=match[1];else if(match[1][0]===fence[0]&&match[1].length>=fence.length)fence=null;}
+   else if(!fence){const h=/^##[ \t]+(.+?)\s*\r?\n?$/.exec(line);if(h)headings.push({label:h[1],offset,end:offset+line.length});}
+   offset+=line.length;
+  }
+  const label=data.grimarium?.annotationHeading||'Annotation';const found=headings.filter(h=>h.label===label);
+  if(found.length!==1)throw Error('Mantenha um único título da seção de anotação na nota');
+  const heading=found[0];start=heading.end;end=headings.find(h=>h.offset>heading.offset)?.offset??text.length;
+ }
+ const raw=text.slice(start,end);const note=raw.replace(/^\r?\n/,'').replace(legacy?/\r?\n$/:/(?:\r?\n){1,2}$/,'').replace(/\r\n/g,'\n');
+ return {data,state:{note,tags:tags(data.tags)},frontEnd:front[0].length,start,end,legacy};
 }
 function write(text,next,yaml){
  if(next.note.includes(START)||next.note.includes(END))throw Error('A anotação não pode conter marcadores internos de sincronização');
  const parsed=parse(text,yaml);const data={...parsed.data,tags:tags(next.tags)};
  const front=JSON.stringify(parsed.state.tags)===JSON.stringify(next.tags)?text.slice(0,parsed.frontEnd):'---\n'+yaml.stringify(data).trimEnd()+'\n---\n';
- return front+text.slice(parsed.frontEnd,parsed.start+START.length)+'\n'+next.note+'\n'+text.slice(parsed.end);
+ return front+text.slice(parsed.frontEnd,parsed.start)+'\n'+next.note+(parsed.legacy?'\n':'\n\n')+text.slice(parsed.end);
+}
+function modernize(text,yaml){
+ const parsed=parse(text,yaml);if(!parsed.legacy)return text;
+ const before=text.slice(parsed.frontEnd,parsed.start-START.length);
+ const heading=/^##[ \t]+(.+?)\s*\r?\n[ \t\r\n]*$/m.exec(before);
+ if(!heading||heading.index+heading[0].length!==before.length)return text;
+ const data={...parsed.data,grimarium:{...parsed.data.grimarium,annotationHeading:heading[1]}};
+ const body=text.slice(parsed.frontEnd).replace(START+'\r\n','').replace(START+'\n','').replace(END+'\r\n','').replace(END+'\n','');
+ // Refuse inline/custom marker layouts rather than rewrite arbitrary prose.
+ if(body.includes(START)||body.includes(END))return text;
+ return '---\n'+yaml.stringify(data).trimEnd()+'\n---\n'+body;
 }
 function merge(baseline,catalog,note){
  const result={},conflicts=[];
@@ -32,8 +60,9 @@ function merge(baseline,catalog,note){
 }
 function create(item,yaml){
  const t=yaml.t||((value)=>value);const current=state(item),source=item.source?.pageUrl||item.source?.imageUrl;
- return ['---',yaml.stringify({tags:current.tags,grimarium:{imageId:item.id}}).trimEnd(),'---','','![['+item.file+']]','','## '+t('Anotação'),START,current.note,END,'','## '+t('Desenvolvimento'),'',source?t('Origem: ')+source:'',''].join('\n');
+ const heading=t('Anotação');return ['---',yaml.stringify({tags:current.tags,grimarium:{imageId:item.id,annotationHeading:heading}}).trimEnd(),'---','','# '+noteName(item.name,t),'','![['+item.file+']]','',source?'['+t('Ver origem')+']('+source.replace(/[\s()]/g,c=>encodeURIComponent(c))+')':'','','## '+heading,'',current.note,'','## '+t('Desenvolvimento'),'',''].join('\n');
 }
+function noteName(name,t=x=>x){const base=String(name||'').replace(/\.[^.]+$/,'').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,100);return !base||/^[a-f\d-]{24,}$/i.test(base)?t('Referência de imagem'):base;}
 class NoteSync{
  constructor({vault,operations,yaml,notice=()=>{},changed=()=>{}}){Object.assign(this,{vault,operations,yaml,notice,changed});this.queue=Promise.resolve();this.catalogs=new Map();this.pending=new Set();this.reported=new Set();this.stopped=false;}
  enqueue(fn){const task=this.queue.then(fn);this.queue=task.catch(()=>{});return task;}
@@ -61,8 +90,9 @@ class NoteSync{
    const key=path+id+JSON.stringify(conflict);if(!this.reported.has(key)){this.reported.add(key);this.notice('Conflito na nota de '+item.name+'. Abra Resolver na imagem; nenhum lado foi substituído.');}return {conflict};
   }
   const next=merged.state;
-  if(!equal(note,next)){
-   const replacement=write(text,next,this.yaml);
+  const formatted=modernize(text,this.yaml);
+  if(!equal(note,next)||formatted!==text){
+   const replacement=write(formatted,next,this.yaml);
    const replace=current=>{if(current!==text)throw Error('A nota mudou durante a sincronização. Tente novamente.');return replacement;};
    if(this.vault.process)await this.vault.process(noteFile,replace);else{const current=await this.vault.read(noteFile);await this.vault.modify(noteFile,replace(current));}
   }
@@ -78,4 +108,4 @@ class NoteSync{
   const result=await this.operations.transaction([path],'Criar nota da imagem',docs=>{const current=docs[path].items.find(i=>i.id===id);if(!current||current.attachedNote||!equal(state(current),state(item)))throw Error('A imagem mudou; a nota criada foi preservada.');current.attachedNote={path:notePath,sync:state(item)};});this.index(path,result.docs[path]);return notePath;
  });}
 }
-module.exports={START,END,tags,state,equal,parse,write,merge,create,NoteSync};
+module.exports={START,END,tags,state,equal,parse,write,modernize,merge,create,noteName,NoteSync};

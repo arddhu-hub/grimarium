@@ -7,6 +7,7 @@ const D=require('./drop');
 const O=require('./operations');
 const Desktop=require('./desktop');
 const N=require('./notes');
+const {LibraryTree}=require('./explorer');
 const Creation=require('./creation');
 const NEWS=require('./news');
 const I18N=require('./i18n');
@@ -222,7 +223,7 @@ class LibraryView extends TextFileView{
    [t('Girar à esquerda'),'rotate-ccw',()=>this.rotateImage(current(),-1)],
    [t('Girar à direita'),'rotate-cw',()=>this.rotateImage(current(),1)],
    [item.attachedNote?t('Abrir nota'):t('Criar nota'),'file-pen-line',()=>this.imageNote(current())],
-   ['Recortar','crop',()=>this.cropImage(current())],
+   ['Marcar detalhe','scan',()=>this.cropImage(current())],
    [t('Nova versão'),'images',()=>this.pickVersion(current())],
    [current().trashed?t('Restaurar'):t('Lixeira'),current().trashed?'archive-restore':'trash-2',async()=>{await this.plugin.operations.trash(this.file.path,[item.id],!!current().trashed);await this.reloadCatalog();this.clearSelection();}],
   ];
@@ -303,8 +304,8 @@ class LibraryView extends TextFileView{
   if(!path){
    path=await new Promise(resolve=>{
     const modal=new Modal(this.app);modal.contentEl.createEl('h3',{text:t('Criar nota da imagem')});modal.contentEl.createEl('p',{text:t('Anotação e tags serão sincronizadas. O restante da nota fica livre.')});
-    const name=(item.name||t('Imagem')).replace(/\.[^.]+$/,'').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,100)||t('Imagem');
-    const input=modal.contentEl.createEl('input',{type:'text',attr:{'aria-label':t('Caminho da nova nota')}});input.value=t('Notas de imagens/')+name+'.md';
+    const name=N.noteName(item.name,t);
+    const input=modal.contentEl.createEl('input',{type:'text',attr:{'aria-label':t('Caminho da nova nota')}});input.value=this.file.path.replace(/\.imagelib$/,'.notes/')+name+'.md';
     button(modal.contentEl,t('Criar nota'),async()=>{const desired=input.value.trim();if(!C.safePath(desired)||!desired.toLowerCase().endsWith('.md'))throw Error(t('Use um caminho relativo do vault terminado em .md'));const target=await this.plugin.availablePath(desired);const folder=target.split('/').slice(0,-1).join('/');if(folder)await this.plugin.ensureFolder(folder);const created=await this.plugin.noteSync.attach(catalogPath,item.id,target);resolve(created);modal.close();});
     modal.onClose=()=>resolve(null);modal.open();input.focus();
    });
@@ -321,25 +322,29 @@ class LibraryView extends TextFileView{
  async cropImage(item){
   const file=this.app.vault.getAbstractFileByPath(item.file);if(!file)throw Error(t('Imagem ausente'));
   const bitmap=await createImageBitmap(new Blob([await this.app.vault.readBinary(file)]));const modal=new Modal(this.app);modal.modalEl.addClass('ail-crop-modal');
-  modal.contentEl.createEl('h3',{text:t('Recorte de referência')});modal.contentEl.createEl('p',{text:t('Arraste uma área e escreva por que ela importa. O recorte e o comentário serão acrescentados à nota; o original permanece intacto.')});
-  const canvas=modal.contentEl.createEl('canvas',{cls:'ail-crop-stage',attr:{'aria-label':t('Arraste para selecionar a área do recorte')}});const scale=Math.min(900/bitmap.width,560/bitmap.height,1);canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');
+  modal.contentEl.createEl('h3',{text:t('Detalhe de referência')});modal.contentEl.createEl('p',{text:t('Marque uma área e explique o detalhe. A referência e o comentário serão acrescentados à nota, preservando a imagem original.')});
+  const canvas=modal.contentEl.createEl('canvas',{cls:'ail-crop-stage',attr:{'aria-label':t('Arraste para marcar um detalhe')}});const scale=Math.min(900/bitmap.width,560/bitmap.height,1);canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');
   let start=null,end=null,drag=false,closed=false;const draw=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);if(start&&end){const box=Creation.cropRect(start,end,bitmap.width,bitmap.height);ctx.strokeStyle='#bda1f5';ctx.lineWidth=2;ctx.strokeRect(box.x*scale,box.y*scale,box.width*scale,box.height*scale);}};
   const point=e=>{const rect=canvas.getBoundingClientRect();return {x:Math.max(0,Math.min(bitmap.width,(e.clientX-rect.left)*bitmap.width/rect.width)),y:Math.max(0,Math.min(bitmap.height,(e.clientY-rect.top)*bitmap.height/rect.height))};};
-  canvas.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();start=point(e);end=start;drag=true;canvas.setPointerCapture(e.pointerId);draw();};canvas.onpointermove=e=>{if(!drag)return;end=point(e);draw();};canvas.onpointerup=e=>{if(!drag)return;end=point(e);drag=false;draw();};canvas.onpointercancel=()=>{drag=false;};
-  const comment=modal.contentEl.createEl('textarea',{attr:{placeholder:t('Comentário sobre este detalhe'),'aria-label':t('Comentário do recorte')}});
+   canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();start=point(e);end=start;drag=true;try{canvas.setPointerCapture(e.pointerId);}catch{}draw();});
+   const move=e=>{if(!drag)return;e.preventDefault();end=point(e);draw();};const finish=e=>{if(!drag)return;end=point(e);drag=false;draw();};
+   // Document listeners also handle release outside the stage if pointer capture
+   // is unavailable. Use the modal's document for detached Obsidian windows.
+   const doc=canvas.ownerDocument;doc.addEventListener('pointermove',move,true);doc.addEventListener('pointerup',finish,true);canvas.addEventListener('pointercancel',()=>{drag=false;});
+  const comment=modal.contentEl.createEl('textarea',{attr:{placeholder:t('Comentário sobre este detalhe'),'aria-label':t('Comentário do detalhe')}});
   const save=button(modal.contentEl,t('Adicionar à nota'),async()=>{
-   if(!start||!end)throw Error(t('Selecione uma área da imagem'));const rect=Creation.cropRect(start,end,bitmap.width,bitmap.height);if(rect.width<3||rect.height<3)throw Error(t('Selecione uma área maior'));if(!comment.value.trim())throw Error(t('Escreva um comentário para o recorte'));
+   if(!start||!end)throw Error(t('Selecione uma área da imagem'));const rect=Creation.cropRect(start,end,bitmap.width,bitmap.height);if(rect.width<3||rect.height<3)throw Error(t('Selecione uma área maior'));if(!comment.value.trim())throw Error(t('Escreva um comentário para o detalhe'));
    save.disabled=true;try{
     const target=await this.imageNote(item,false);if(!target||closed)return;
     const output=canvas.ownerDocument.createElement('canvas');output.width=rect.width;output.height=rect.height;output.getContext('2d').drawImage(bitmap,rect.x,rect.y,rect.width,rect.height,0,0,rect.width,rect.height);
-    const blob=await new Promise(resolve=>output.toBlob(resolve,'image/png'));if(!blob)throw Error(t('Falha ao criar recorte'));const id=randomUUID(),dir=normalizePath((this.file.parent?.path||'')+'/'+this.file.basename+'.assets');await this.plugin.ensureFolder(dir);const path=dir+'/'+id+'.png';await this.app.vault.createBinary(path,await blob.arrayBuffer());
-    const noteFile=this.app.vault.getAbstractFileByPath(target);if(!noteFile)throw Error(t('A nota foi movida; o recorte foi preservado em ')+path);
-    const addition='\n\n## '+t('Recorte de referência')+'\n\n![['+path+']]\n\n'+comment.value.trim()+'\n';
+    const blob=await new Promise(resolve=>output.toBlob(resolve,'image/png'));if(!blob)throw Error(t('Falha ao criar detalhe'));const id=randomUUID(),dir=normalizePath((this.file.parent?.path||'')+'/'+this.file.basename+'.assets');await this.plugin.ensureFolder(dir);const path=dir+'/'+id+'.png';await this.app.vault.createBinary(path,await blob.arrayBuffer());
+    const noteFile=this.app.vault.getAbstractFileByPath(target);if(!noteFile)throw Error(t('A nota foi movida; o detalhe foi preservado em ')+path);
+    const addition='\n\n## '+t('Detalhe de referência')+'\n\n![['+path+']]\n\n'+comment.value.trim()+'\n';
     if(this.app.vault.process)await this.app.vault.process(noteFile,text=>text+addition);else{const text=await this.app.vault.read(noteFile);await this.app.vault.modify(noteFile,text+addition);}
-    await this.plugin.operations.transaction([this.file.path],t('Adicionar recorte'),docs=>{const record=docs[this.file.path].items.find(i=>i.id===item.id);if(!record)throw Error(t('Imagem removida do catálogo; a nota e o recorte foram preservados'));record.crops??=[];record.crops.push({id,file:path,sourceFile:item.file,rect,comment:comment.value.trim(),notePath:target,createdAt:new Date().toISOString()});});
-    modal.close();await this.reloadCatalog();new Notice(t('Recorte comentado adicionado à nota'));
+    await this.plugin.operations.transaction([this.file.path],t('Adicionar detalhe'),docs=>{const record=docs[this.file.path].items.find(i=>i.id===item.id);if(!record)throw Error(t('Imagem removida do catálogo; a nota e o detalhe foram preservados'));record.crops??=[];record.crops.push({id,file:path,sourceFile:item.file,rect,comment:comment.value.trim(),notePath:target,createdAt:new Date().toISOString()});});
+    modal.close();await this.reloadCatalog();new Notice(t('Detalhe comentado adicionado à nota'));
    }finally{save.disabled=false;}
-  });modal.onClose=()=>{closed=true;bitmap.close();};modal.open();draw();
+   });modal.onClose=()=>{closed=true;doc.removeEventListener('pointermove',move,true);doc.removeEventListener('pointerup',finish,true);bitmap.close();};modal.open();draw();
  }
 
  async copyImageEmbed(item){
@@ -404,7 +409,8 @@ module.exports=class ImageLibraryPlugin extends Plugin{
    e.preventDefault();e.stopImmediatePropagation();
    if(e.type==='drop')view.receive(e.dataTransfer);
   };
-  this.dropInterceptor=intercept;this.watchedWindows=new WeakSet();this.watchWindow(window);
+  this.libraryTree=new LibraryTree({vault:this.app.vault,workspace:this.app.workspace,notice:message=>new Notice(message)});this.register(()=>this.libraryTree.stop());this.app.workspace.onLayoutReady(()=>this.libraryTree.refresh());for(const event of ['create','modify','delete','rename'])this.registerEvent(this.app.vault.on(event,()=>{clearTimeout(this.treeRefresh);this.treeRefresh=setTimeout(()=>this.libraryTree.refresh().catch(e=>new Notice(e.message)),250);}));this.register(()=>clearTimeout(this.treeRefresh));
+   this.dropInterceptor=intercept;this.watchedWindows=new WeakSet();this.watchWindow(window);
   this.registerEvent(this.app.workspace.on('window-open',(...args)=>{for(const arg of args){const win=arg?.win||arg?.doc?.defaultView;if(win)this.watchWindow(win);}}));
   this.assetStyle=document.createElement('style');document.head.appendChild(this.assetStyle);this.register(()=>this.assetStyle.remove());
   this.addCommand({id:'toggle-library-assets',name:t('Mostrar/ocultar pastas de imagens no explorador'),callback:()=>{this.assetsVisible=!this.assetsVisible;this.refreshAssetVisibility();}});
@@ -429,7 +435,7 @@ module.exports=class ImageLibraryPlugin extends Plugin{
   if(!win||!this.watchedWindows||this.watchedWindows.has(win))return;
   this.watchedWindows.add(win);
   this.registerDomEvent(win,'dragover',this.dropInterceptor,true);this.registerDomEvent(win,'drop',this.dropInterceptor,true);
-  const doc=win.document;if(!doc?.body)return;
+  const doc=win.document;if(!doc?.body)return;this.libraryTree?.watch(doc);
   const decorate=()=>{for(const title of doc.querySelectorAll('.nav-file-title[data-path$=".imagelib"]')){
    if(title.querySelector('.ail-file-icon'))continue;
    const icon=doc.createElement('span');icon.className='tree-item-icon ail-file-icon';setIcon(icon,ICON);title.prepend(icon);

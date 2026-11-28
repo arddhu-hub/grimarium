@@ -20,13 +20,13 @@ Enable Grimarium (Obsidian desktop 1.15.1+), run **Create Grimarium library**, t
 
 ![Fictional image note with free writing and detail](images/note.png)
 
-Annotation text between `grimarium:annotation:start`/`grimarium:annotation:end` HTML comments and the YAML `tags` property sync in both directions. Other note text stays free. Keep those markers, the YAML block and `grimarium.imageId`. YAML formatting may be normalized when tags change; other property values are preserved, but YAML comments may not be. Native-valid tags become visible to Obsidian's native tag index through the note; catalog tags containing spaces do not become valid native tags automatically.
+Text in the **Annotation** section (up to the next level-two heading) and the YAML `tags` property sync in both directions. Other note text stays free. Keep the Annotation heading, the YAML block and `grimarium.imageId`. New notes need no visible technical markers; standard 1.3.0 notes are converted after a successful synchronization. YAML formatting may be normalized when tags change; other property values are preserved, but YAML comments may not be. Native-valid tags become visible to Obsidian's native tag index through the note; catalog tags containing spaces do not become valid native tags automatically.
 
-Synchronization uses saved file changes, including when the catalog is closed. Compatible edits in different fields merge. Incompatible edits to the same field preserve both sides and expose **Resolve conflict** in the inspector. Choose catalog or Markdown annotation/tags explicitly; unrelated prose is never replaced. Stale choices are rejected. Missing notes, invalid YAML, removed markers or mismatched IDs pause sync with a notice. Repair/restore the note and save another edit. Renaming notes in Obsidian updates indexed attachments. Keep one writable tab per catalog.
+Synchronization uses saved file changes, including when the catalog is closed. Compatible edits in different fields merge. Incompatible edits to the same field preserve both sides and expose **Resolve conflict** in the inspector. Choose catalog or Markdown annotation/tags explicitly; unrelated prose is never replaced. Stale choices are rejected. Missing notes, invalid YAML, removed annotation headings or mismatched IDs pause sync with a notice. Repair/restore the note and save another edit. Renaming notes in Obsidian updates indexed attachments. Keep one writable tab per catalog.
 
-## Commented reference crops
+## Marked reference details
 
-Choose **Crop**, drag a rectangle, enter a comment and select **Add to note**. If needed, Grimarium offers to create the image note first. It writes a separate PNG and appends an embed and comment to that note; it does not replace the original or add a gallery record. Coordinates/source are stored for provenance. Edit the comment freely in Markdown; the historical comment in the catalog crop record is not reverse-synchronized. Animated inputs yield static crops.
+Choose **Mark detail**, drag a rectangle, enter a comment and select **Add to note**. If needed, Grimarium offers to create the image note first. It writes a separate PNG and appends an embed and comment to that note; it does not replace the original or add a gallery record. Coordinates/source are stored for provenance. Edit the comment freely in Markdown; the historical comment in the catalog crop record is not reverse-synchronized. Animated inputs yield static crops.
 
 ![Fictional crop selection](images/crop.png)
 
@@ -53,3 +53,5 @@ The **Library** menu provides restoreable trash, 20-operation session undo, exac
 Export selected active images as ZIP or into a fresh vault subfolder, optionally with JSON. Attached notes, crops and inactive version files are not copied; their recorded paths remain in metadata. ZIP limits are 4 GiB/65,535 entries.
 
 Back up catalogs, notes and image folders together, preserving vault-relative paths. Uninstalling does not delete them. No paid/AI service is required. URL imports make explicit user-requested network requests; public sources can block downloads or omit origin data. Clipboard/reveal actions are explicit. The distributed plugin does not import Node's filesystem module. See [FORMAT.md](../FORMAT.md) for detailed persistence, limits and recovery behavior.
+
+Attached image notes appear as expandable children of their library in the File Explorer. Markdown files remain real and retain their links. Use **Mark detail** to select a commented area while preserving the original.

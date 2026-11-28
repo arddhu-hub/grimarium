@@ -4,7 +4,7 @@
 
 [Português](README.pt-BR.md) · [User guide](docs/GUIDE.md) · [Latest release](https://github.com/arddhu-hub/grimarium/releases/latest) · [What's new in 1.3.0](docs/releases/1.3.0.md)
 
-Keep images as real vault files. Organize references in a visual catalog, develop selected images into Markdown notes, annotate details with commented crops and assemble native Canvas creation boards. No note is created for every image; image notes are optional. No external application, AI subscription or paid service is required.
+Keep images as real vault files. Organize references in a visual catalog, develop selected images into Markdown notes, annotate details with commented details and assemble native Canvas creation boards. No note is created for every image; image notes are optional. No external application, AI subscription or paid service is required.
 
 ![Grimarium fictional reference library](docs/images/gallery.png)
 
@@ -17,7 +17,7 @@ Keep images as real vault files. Organize references in a visual catalog, develo
 | Gather | File import, drop/paste and public image URL capture; page/pin and file origins remain distinct |
 | Organize | Mosaic, Grid and sortable/customizable List; tags, annotations, stars, palettes and search |
 | Develop | Optional Markdown image notes with two-way annotation and YAML-tag sync |
-| Study details | Rectangle crops with comments appended to the image note, preserving originals |
+| Study details | Marked details with comments appended to the image note, preserving originals |
 | Build a brief | Native Canvas boards with selected images, comment cards, origins and image-note nodes |
 | Maintain | Multi-selection, batch actions, restoreable trash, versions, rotation, session undo, exact duplicate checks and missing-file relocalization |
 | Use elsewhere | Copy embeds, image pixels and origins; connect existing notes; export ZIP or to a vault folder |
@@ -28,7 +28,7 @@ Create an image note only when a reference needs more writing. Edit its Annotati
 
 ![Fictional image note with annotation and a commented detail](docs/images/note.png)
 
-Select a detail with **Crop**, explain why it matters and append it to the note. Select several references and use **Board** to create an editable `.canvas` composition.
+Select a detail with **Mark detail**, explain why it matters and append it to the note. Select several references and use **Board** to create an editable `.canvas` composition.
 
 ![Fictional reference crop](docs/images/crop.png)
 
@@ -48,7 +48,7 @@ The public plugin ID is `grimarium`. Disable the earlier development plugin `ard
 
 Catalogs are UTF-8 JSON `.imagelib` documents; image files and thumbnails are ordinary vault files; optional notes are Markdown and boards are native Canvas. Uninstalling does not delete any of them. Back up catalogs, notes and asset folders together, preserving vault-relative paths. Old asset folders may still be shared after catalog moves.
 
-- Image-note sync manages only annotation markers and YAML tags. Invalid metadata or conflicts pause rather than silently replacing text. Use one writable tab per catalog. Saved note changes are observed; unsaved editor buffers are not.
+- Image-note sync manages only the Annotation section and YAML tags. Invalid metadata or conflicts pause rather than silently replacing text. Use one writable tab per catalog. Saved note changes are observed; unsaved editor buffers are not.
 - Canvas text cards are snapshots; they do not synchronize later. Image/note nodes reference real files.
 - JSON catalog tags/connections alone do not populate native Tags/Backlinks. Native-valid tags on an attached Markdown note can be indexed by Obsidian.
 - Trash and undo preserve physical files. Undo is session-local, up to 20 operations. Undoing a crop record does not remove free Markdown blocks.
@@ -80,3 +80,5 @@ Project and maintenance: **Arddhu**. All original coding and adaptations: **Open
 Based in part on, and paying tribute to, [Grimorio](https://github.com/Dohkku/grimorio), originally by **Frederick Andrade Pérez (Dohkku)**. Original authorship and dependency notices are retained. **GNU AGPL version 3 only**, without warranty. Not an official Grimorio or Obsidian product.
 
 See [ATTRIBUTION.md](ATTRIBUTION.md), [LICENSE.md](LICENSE.md) and [ICON-LICENSE.txt](ICON-LICENSE.txt). Release bundles embed the full notices; corresponding source is available in the repository and release tag.
+
+Attached image notes appear as expandable children of their library in the File Explorer. Markdown files remain real and retain their links. Use **Mark detail** to select a commented area while preserving the original.

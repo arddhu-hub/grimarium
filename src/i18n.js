@@ -1,6 +1,20 @@
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
 // Portuguese source messages remain stable keys; English is the default UI.
-const pairs=`Ações da imagem	Image actions
+const pairs=`Escreva um comentário para o detalhe	Write a comment for the detail
+Falha ao criar detalhe	Could not create the detail
+A nota foi movida; o detalhe foi preservado em 	The note was moved; the detail was preserved at 
+Adicionar detalhe	Add detail
+Imagem removida do catálogo; a nota e o detalhe foram preservados	Image removed from the catalog; the note and detail were preserved
+Detalhe comentado adicionado à nota	Commented detail added to the note
+Mantenha um único título da seção de anotação na nota	Keep exactly one annotation section heading in the note
+Referência de imagem	Image reference
+Ver origem	View source
+Marcar detalhe	Mark detail
+Detalhe de referência	Reference detail
+Marque uma área e explique o detalhe. A referência e o comentário serão acrescentados à nota, preservando a imagem original.	Mark an area and explain the detail. The reference and comment will be added to the note, preserving the original image.
+Arraste para marcar um detalhe	Drag to mark a detail
+Comentário do detalhe	Detail comment
+Ações da imagem	Image actions
 Imagem selecionada	Selected image
 Selecione uma imagem na biblioteca.	Select an image in the library.
 Novidades desta versão	What's new in this version

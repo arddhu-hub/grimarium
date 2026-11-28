@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.1 — 2026-11-28
+
+- Expand attached Markdown notes beneath their library in the File Explorer; retain all real file paths.
+- Use readable names for new hash-named image notes and compact source links.
+- Remove visible annotation markers from new notes; safely migrate standard older layouts after synchronization.
+- Rename Crop to Mark detail, improve pointer handling and remove stage letterboxing.
+- Test trusted mouse drags and note grouping in the isolated Linux demo.
+
+
 ## 1.3.0 — 2026-11-28
 
 English-default UI with a persisted Portuguese translation; all public demo images use English. Optional Markdown image notes with two-way annotation/YAML-tag synchronization, per-field three-way merging and explicit conflict resolution. Commented reference crops append real PNG embeds to image notes without replacing originals. Multi-image creation boards generate native Canvas files with images, text snapshots and attached-note nodes. Add in-plugin release news, English/Portuguese guides, feature-specific release notes and reproducible fictional Linux browser captures. Schema 1 and existing catalogs remain compatible. See docs/releases/1.3.0.md for usage and limits.

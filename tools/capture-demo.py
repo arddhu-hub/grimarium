@@ -25,12 +25,26 @@ with tempfile.TemporaryDirectory(prefix='grimarium-demo-') as profile:
   pages=json.load(urllib.request.urlopen('http://127.0.0.1:'+port+'/json/list'))
   client=CDP(next(p['webSocketDebuggerUrl'] for p in pages if p['type']=='page'))
   client.call('Emulation.setDeviceMetricsOverride',{'width':1440,'height':1000,'deviceScaleFactor':1,'mobile':False})
-  for scene in ['gallery','note','crop','canvas','list','crop-save']:
+  for scene in ['gallery','note','crop','canvas','list','crop-save','detail-drag']:
    target=out/(scene+'.png');client.call('Page.navigate',{'url':'http://127.0.0.1:'+str(server.server_port)+'/?scene='+scene})
    deadline=time.monotonic()+45
    while not client.evaluate('window.demoReady===true || document.documentElement.dataset.tests===\"failed\"'):
     if time.monotonic()>deadline:raise RuntimeError('Demo readiness timeout: '+scene)
     time.sleep(.1)
+   if scene=='detail-drag':
+    rect=client.evaluate("(()=>{const r=document.querySelector('.ail-crop-stage').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()")
+    start={'x':rect['x']+rect['w']*.28,'y':rect['y']+rect['h']*.16}
+    end={'x':rect['x']+rect['w']*.7,'y':rect['y']+rect['h']*.4}
+    client.call('Input.dispatchMouseEvent',{'type':'mouseMoved',**start})
+    client.call('Input.dispatchMouseEvent',{'type':'mousePressed','button':'left','clickCount':1,**start})
+    client.call('Input.dispatchMouseEvent',{'type':'mouseMoved','button':'left','buttons':1,**end})
+    client.call('Input.dispatchMouseEvent',{'type':'mouseReleased','button':'left','clickCount':1,**end})
+    client.evaluate("document.querySelector('.ail-crop-modal textarea').value='A marked detail with an actual mouse drag'")
+    client.evaluate("[...document.querySelectorAll('.ail-crop-modal button')].find(b=>b.textContent==='Add to note').click()")
+    deadline=time.monotonic()+15
+    while not client.evaluate("demoPlugin.app.vault.getFiles().some(f=>f.path.endsWith('.png')&&!f.path.startsWith('assets/'))"):
+     if time.monotonic()>deadline:raise RuntimeError('Actual mouse drag did not persist a detail')
+     time.sleep(.1)
    time.sleep(2.2)
    status=client.evaluate('({passed:document.documentElement.dataset.tests===\"passed\",failures:document.documentElement.dataset.failures})')
    data=client.call('Page.captureScreenshot',{'format':'png','captureBeyondViewport':False})

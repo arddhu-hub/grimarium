@@ -6,32 +6,37 @@
     {
       "scene": "gallery",
       "passed": true,
-      "bytes": 184249
+      "bytes": 181885
     },
     {
       "scene": "note",
       "passed": true,
-      "bytes": 119494
+      "bytes": 116835
     },
     {
       "scene": "crop",
       "passed": true,
-      "bytes": 117248
+      "bytes": 107669
     },
     {
       "scene": "canvas",
       "passed": true,
-      "bytes": 139953
+      "bytes": 137340
     },
     {
       "scene": "list",
       "passed": true,
-      "bytes": 148860
+      "bytes": 146324
     },
     {
       "scene": "crop-save",
       "passed": true,
-      "bytes": 188906
+      "bytes": 186511
+    },
+    {
+      "scene": "detail-drag",
+      "passed": true,
+      "bytes": 186796
     }
   ]
 }

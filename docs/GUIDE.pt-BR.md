@@ -37,19 +37,19 @@ Ela contém a imagem, tags nas propriedades YAML, uma seção **Anotação**, es
 | Comentário de recorte | Texto abaixo do recorte na nota | Editável normalmente na nota |
 | Nome, estrelas e origem | Painel | Permanecem metadados do catálogo |
 
-Não remova o YAML nem os marcadores HTML `grimarium:annotation:start` e `grimarium:annotation:end`. Eles ficam invisíveis na leitura da nota e delimitam o trecho sincronizado. A propriedade `grimarium.imageId` identifica a imagem e também deve ser preservada. Ao atualizar tags, a formatação do YAML pode ser normalizada; valores de outras propriedades são preservados, mas comentários YAML não têm preservação garantida.
+Preserve o YAML e o título da seção Anotação. O trecho até o próximo título de nível 2 é sincronizado. As novas notas não usam marcadores técnicos visíveis; notas padrão da versão 1.3.0 são convertidas após sincronização bem-sucedida. A propriedade `grimarium.imageId` identifica a imagem e também deve ser preservada. Ao atualizar tags, a formatação do YAML pode ser normalizada; valores de outras propriedades são preservados, mas comentários YAML não têm preservação garantida.
 
-A sincronização observa alterações salvas pelo Obsidian e também funciona com a biblioteca fechada. Mudanças ainda não salvas no editor não chegaram ao plugin. O nome do título pode ser alterado; os marcadores identificam a anotação. Tags válidas do Obsidian entram no painel nativo de Tags por existirem na nota. Tags de catálogo com espaços não se tornam tags nativas válidas só por serem copiadas ao YAML.
+A sincronização observa alterações salvas pelo Obsidian e também funciona com a biblioteca fechada. Mudanças ainda não salvas no editor não chegaram ao plugin. Mantenha o título Anotação único; ele identifica a seção sincronizada. Tags válidas do Obsidian entram no painel nativo de Tags por existirem na nota. Tags de catálogo com espaços não se tornam tags nativas válidas só por serem copiadas ao YAML.
 
 ### Conflitos e recuperação
 
 Se os dois lados mudarem em campos diferentes, o plugin combina as alterações. Se o mesmo campo tiver duas mudanças incompatíveis, preserva os dois lados e mostra **Resolver conflito** no painel da imagem. Confira anotação e tags e escolha **Biblioteca** ou **Nota Markdown**. A escolha afeta esses dois campos, nunca o restante da nota. Se houver outra edição durante a escolha, o plugin pede que você abra a resolução novamente.
 
-YAML inválido, marcadores removidos, identificador diferente ou nota ausente interrompem a sincronização com aviso. Corrija ou restaure a nota e edite/salve novamente; o plugin não recria automaticamente uma nota desaparecida. Renomeações feitas pelo Obsidian atualizam os caminhos das notas anexadas, inclusive em catálogos indexados que estejam fechados. Mantenha uma única aba editável por catálogo.
+YAML inválido, título de Anotação removido, identificador diferente ou nota ausente interrompem a sincronização com aviso. Corrija ou restaure a nota e edite/salve novamente; o plugin não recria automaticamente uma nota desaparecida. Renomeações feitas pelo Obsidian atualizam os caminhos das notas anexadas, inclusive em catálogos indexados que estejam fechados. Mantenha uma única aba editável por catálogo.
 
 ## Guardar um detalhe com comentário
 
-1. Selecione a imagem e clique em **Recortar**.
+1. Selecione a imagem e clique em **Marcar detalhe**.
 2. Arraste um retângulo sobre o detalhe.
 3. Escreva o motivo de guardar esse trecho.
 4. Clique em **Adicionar à nota**. Se a imagem ainda não tiver nota, o plugin oferece criá-la.
@@ -95,3 +95,5 @@ Página/pin e URL do arquivo são campos distintos. Sites podem não entregar a 
 O plugin não envia catálogos a serviços de IA e não exige conta ou serviço pago. Acesso à rede ocorre em importações de URL solicitadas. Exportação em pasta usa a API do vault; não há importação de `fs` no plugin distribuído. Copiar e revelar arquivos são ações explícitas do usuário.
 
 Faça backup de **catálogos, notas e pastas de imagens juntos**, preservando caminhos relativos à raiz do vault. Desinstalar não apaga esses arquivos. Mover um catálogo não move seus assets automaticamente; não remova uma pasta antiga enquanto houver referências a ela. As pastas auxiliares ficam ocultas no explorador com o plugin ativo e podem ser exibidas pelo comando do Grimarium.
+
+As notas anexadas aparecem como filhas expansíveis da biblioteca no explorador. Os arquivos Markdown continuam reais e mantêm seus vínculos. Use **Marcar detalhe** para selecionar uma área com comentário, preservando o original.

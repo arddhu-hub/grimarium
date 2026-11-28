@@ -988,15 +988,43 @@ function parse(text,yaml){
  const front=/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);if(!front)throw Error('A nota anexada precisa manter o YAML inicial');
  const data=yaml.parse(front[1]);if(!data||typeof data!=='object'||Array.isArray(data))throw Error('YAML da nota inv\u00e1lido');
  const a=text.indexOf(START,front[0].length),b=text.indexOf(END,a+START.length);
- if(a<0||b<0||text.indexOf(START,a+START.length)>=0||text.indexOf(END,b+END.length)>=0)throw Error('Mantenha um \u00fanico par de marcadores da Anota\u00e7\u00e3o na nota');
- const raw=text.slice(a+START.length,b);const note=raw.replace(/^\r?\n/,'').replace(/\r?\n$/,'').replace(/\r\n/g,'\n');
- return {data,state:{note,tags:tags(data.tags)},frontEnd:front[0].length,start:a,end:b};
+ let start,end,legacy=false;
+ if(a>=0||text.includes(END)){
+  if(a<0||b<0||text.indexOf(START,a+START.length)>=0||text.indexOf(END,b+END.length)>=0)throw Error('Mantenha um \u00fanico par de marcadores da Anota\u00e7\u00e3o na nota');
+  start=a+START.length;end=b;legacy=true;
+ }else{
+  // Only a level-two managed heading delimits the short annotation. Ignore
+  // heading-like text inside fenced code blocks and preserve every other section.
+  const headings=[];let offset=front[0].length,fence=null;
+  for(const line of text.slice(offset).split(/(?<=\n)/)){
+   const match=/^ {0,3}(`{3,}|~{3,})/.exec(line);
+   if(match){if(!fence)fence=match[1];else if(match[1][0]===fence[0]&&match[1].length>=fence.length)fence=null;}
+   else if(!fence){const h=/^##[ \t]+(.+?)\s*\r?\n?$/.exec(line);if(h)headings.push({label:h[1],offset,end:offset+line.length});}
+   offset+=line.length;
+  }
+  const label=data.grimarium?.annotationHeading||'Annotation';const found=headings.filter(h=>h.label===label);
+  if(found.length!==1)throw Error('Mantenha um \u00fanico t\u00edtulo da se\u00e7\u00e3o de anota\u00e7\u00e3o na nota');
+  const heading=found[0];start=heading.end;end=headings.find(h=>h.offset>heading.offset)?.offset??text.length;
+ }
+ const raw=text.slice(start,end);const note=raw.replace(/^\r?\n/,'').replace(legacy?/\r?\n$/:/(?:\r?\n){1,2}$/,'').replace(/\r\n/g,'\n');
+ return {data,state:{note,tags:tags(data.tags)},frontEnd:front[0].length,start,end,legacy};
 }
 function write(text,next,yaml){
  if(next.note.includes(START)||next.note.includes(END))throw Error('A anota\u00e7\u00e3o n\u00e3o pode conter marcadores internos de sincroniza\u00e7\u00e3o');
  const parsed=parse(text,yaml);const data={...parsed.data,tags:tags(next.tags)};
  const front=JSON.stringify(parsed.state.tags)===JSON.stringify(next.tags)?text.slice(0,parsed.frontEnd):'---\n'+yaml.stringify(data).trimEnd()+'\n---\n';
- return front+text.slice(parsed.frontEnd,parsed.start+START.length)+'\n'+next.note+'\n'+text.slice(parsed.end);
+ return front+text.slice(parsed.frontEnd,parsed.start)+'\n'+next.note+(parsed.legacy?'\n':'\n\n')+text.slice(parsed.end);
+}
+function modernize(text,yaml){
+ const parsed=parse(text,yaml);if(!parsed.legacy)return text;
+ const before=text.slice(parsed.frontEnd,parsed.start-START.length);
+ const heading=/^##[ \t]+(.+?)\s*\r?\n[ \t\r\n]*$/m.exec(before);
+ if(!heading||heading.index+heading[0].length!==before.length)return text;
+ const data={...parsed.data,grimarium:{...parsed.data.grimarium,annotationHeading:heading[1]}};
+ const body=text.slice(parsed.frontEnd).replace(START+'\r\n','').replace(START+'\n','').replace(END+'\r\n','').replace(END+'\n','');
+ // Refuse inline/custom marker layouts rather than rewrite arbitrary prose.
+ if(body.includes(START)||body.includes(END))return text;
+ return '---\n'+yaml.stringify(data).trimEnd()+'\n---\n'+body;
 }
 function merge(baseline,catalog,note){
  const result={},conflicts=[];
@@ -1011,8 +1039,9 @@ function merge(baseline,catalog,note){
 }
 function create(item,yaml){
  const t=yaml.t||((value)=>value);const current=state(item),source=item.source?.pageUrl||item.source?.imageUrl;
- return ['---',yaml.stringify({tags:current.tags,grimarium:{imageId:item.id}}).trimEnd(),'---','','![['+item.file+']]','','## '+t('Anota\u00e7\u00e3o'),START,current.note,END,'','## '+t('Desenvolvimento'),'',source?t('Origem: ')+source:'',''].join('\n');
+ const heading=t('Anota\u00e7\u00e3o');return ['---',yaml.stringify({tags:current.tags,grimarium:{imageId:item.id,annotationHeading:heading}}).trimEnd(),'---','','# '+noteName(item.name,t),'','![['+item.file+']]','',source?'['+t('Ver origem')+']('+source.replace(/[\s()]/g,c=>encodeURIComponent(c))+')':'','','## '+heading,'',current.note,'','## '+t('Desenvolvimento'),'',''].join('\n');
 }
+function noteName(name,t=x=>x){const base=String(name||'').replace(/\.[^.]+$/,'').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,100);return !base||/^[a-f\d-]{24,}$/i.test(base)?t('Refer\u00eancia de imagem'):base;}
 class NoteSync{
  constructor({vault,operations,yaml,notice=()=>{},changed=()=>{}}){Object.assign(this,{vault,operations,yaml,notice,changed});this.queue=Promise.resolve();this.catalogs=new Map();this.pending=new Set();this.reported=new Set();this.stopped=false;}
  enqueue(fn){const task=this.queue.then(fn);this.queue=task.catch(()=>{});return task;}
@@ -1040,8 +1069,9 @@ class NoteSync{
    const key=path+id+JSON.stringify(conflict);if(!this.reported.has(key)){this.reported.add(key);this.notice('Conflito na nota de '+item.name+'. Abra Resolver na imagem; nenhum lado foi substitu\u00eddo.');}return {conflict};
   }
   const next=merged.state;
-  if(!equal(note,next)){
-   const replacement=write(text,next,this.yaml);
+  const formatted=modernize(text,this.yaml);
+  if(!equal(note,next)||formatted!==text){
+   const replacement=write(formatted,next,this.yaml);
    const replace=current=>{if(current!==text)throw Error('A nota mudou durante a sincroniza\u00e7\u00e3o. Tente novamente.');return replacement;};
    if(this.vault.process)await this.vault.process(noteFile,replace);else{const current=await this.vault.read(noteFile);await this.vault.modify(noteFile,replace(current));}
   }
@@ -1057,7 +1087,59 @@ class NoteSync{
   const result=await this.operations.transaction([path],'Criar nota da imagem',docs=>{const current=docs[path].items.find(i=>i.id===id);if(!current||current.attachedNote||!equal(state(current),state(item)))throw Error('A imagem mudou; a nota criada foi preservada.');current.attachedNote={path:notePath,sync:state(item)};});this.index(path,result.docs[path]);return notePath;
  });}
 }
-module.exports={START,END,tags,state,equal,parse,write,merge,create,NoteSync};
+module.exports={START,END,tags,state,equal,parse,write,modernize,merge,create,noteName,NoteSync};
+
+return module.exports;})();
+const {LibraryTree}=(()=>{const module={exports:{}};
+// AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
+// Presentation only: Markdown files keep their real paths and native vault behavior.
+function children(doc,vault){
+ const seen=new Set();return (doc?.items||[]).flatMap(item=>{
+  const path=item.attachedNote?.path;if(!path||seen.has(path)||!vault.getAbstractFileByPath(path))return [];
+  seen.add(path);return [{path,label:path.split('/').pop().replace(/\.md$/i,'')}];
+ });
+}
+class LibraryTree{
+ constructor({vault,workspace,notice}){Object.assign(this,{vault,workspace,notice});this.catalogs=new Map();this.documents=new Map();this.open=new Set();this.stopped=false;this.revision=0;}
+ async refresh(){
+  const revision=++this.revision,files=this.vault.getFiles(),entries=await Promise.all(files.filter(f=>f.extension==='imagelib').map(async f=>{
+   try{const data=JSON.parse(await this.vault.read(f));return data.type==='arddhu-image-library'?[f.path,children(data,this.vault)]:null;}catch{return null;}
+  }));if(this.stopped||revision!==this.revision)return;this.files=files;this.catalogs=new Map(entries.filter(Boolean));for(const doc of this.documents.keys())this.render(doc);
+ }
+ watch(doc){if(this.documents.has(doc)||!doc.defaultView?.MutationObserver)return;
+  const style=doc.createElement('style');doc.head.appendChild(style);const observer=new doc.defaultView.MutationObserver(()=>this.render(doc));
+  this.documents.set(doc,{style,observer});observer.observe(doc.body,{childList:true,subtree:true});this.render(doc);
+ }
+ render(doc){
+  const state=this.documents.get(doc);if(!state||this.stopped)return;
+  // Obsidian has no public API for explorer children. Scope this adapter to its
+  // observed DOM and fall back to ordinary files if a future version changes it.
+  const hidden=new Set(),live=new Set();
+  for(const title of doc.querySelectorAll('.workspace-leaf-content[data-type="file-explorer"] .nav-file-title[data-path$=".imagelib"]')){
+   const path=title.getAttribute('data-path'),notes=this.catalogs.get(path)||[],parent=title.parentElement;
+   if(!parent?.classList.contains('nav-file'))continue;live.add(parent);
+   let group=parent.querySelector(':scope > .ail-library-notes'),toggle=title.querySelector('.ail-library-toggle');
+   if(!notes.length){group?.remove();toggle?.remove();continue;}
+   for(const note of notes)hidden.add(note.path);
+   if(!toggle){toggle=doc.createElement('button');toggle.className='ail-library-toggle';toggle.type='button';toggle.setAttribute('aria-label',path.replace(/\.imagelib$/,''));toggle.onclick=e=>{e.preventDefault();e.stopPropagation();this.open.has(path)?this.open.delete(path):this.open.add(path);this.render(doc);};title.prepend(toggle);}
+   const expanded=this.open.has(path);toggle.setAttribute('aria-expanded',String(expanded));const glyph=expanded?'\u25be':'\u25b8';if(toggle.textContent!==glyph)toggle.textContent=glyph;
+   if(!group){group=doc.createElement('div');group.className='ail-library-notes';group.setAttribute('role','group');parent.appendChild(group);}
+   group.hidden=!expanded;
+   const key=JSON.stringify(notes);if(group.dataset.notes!==key){group.replaceChildren();group.dataset.notes=key;
+    for(const note of notes){const row=doc.createElement('button');row.type='button';row.className='ail-library-note';row.textContent=note.label;row.title=note.path;row.onclick=e=>{e.stopPropagation();const file=this.vault.getAbstractFileByPath(note.path);if(file)Promise.resolve(this.workspace.getLeaf(e.ctrlKey||e.metaKey?'tab':false).openFile(file)).catch(error=>this.notice(error.message));};group.appendChild(row);}
+   }
+  }
+  for(const group of doc.querySelectorAll('.ail-library-notes'))if(!live.has(group.parentElement))group.remove();
+  const rules=[...hidden].map(path=>'.workspace-leaf-content[data-type="file-explorer"] .nav-file:has(> .nav-file-title[data-path='+JSON.stringify(path)+']){display:none}');
+  // Hide an otherwise empty note folder only when every file beneath it is
+  // represented in this explorer. Mixed folders remain ordinary vault folders.
+  const folders=new Set();for(const path of hidden){const parts=path.split('/');parts.pop();while(parts.length){folders.add(parts.join('/'));parts.pop();}}
+  const files=this.files||[];for(const folder of folders){const contents=files.filter(f=>f.path.startsWith(folder+'/'));if(contents.length&&contents.every(f=>hidden.has(f.path)))rules.push('.workspace-leaf-content[data-type="file-explorer"] .nav-folder:has(> .nav-folder-title[data-path='+JSON.stringify(folder)+']){display:none}');}
+  const css=rules.join('\n');if(state.style.textContent!==css)state.style.textContent=css;
+ }
+ stop(){this.stopped=true;for(const [doc,{style,observer}]of this.documents){observer.disconnect();style.remove();for(const el of doc.querySelectorAll('.ail-library-notes,.ail-library-toggle'))el.remove();}this.documents.clear();}
+}
+module.exports={children,LibraryTree};
 
 return module.exports;})();
 const Creation=(()=>{const module={exports:{}};
@@ -1075,13 +1157,27 @@ module.exports={cropRect,board};
 return module.exports;})();
 const NEWS=(()=>{const module={exports:{}};
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
-module.exports={version:'1.3.0',title:'Notas e pranchas de cria\u00e7\u00e3o',summary:'Notas Markdown anexadas, anota\u00e7\u00e3o e tags sincronizadas, recortes comentados e pranchas no Canvas.',items:[['Notas de imagem','Crie uma nota opcional. Tags ficam no YAML; a se\u00e7\u00e3o Anota\u00e7\u00e3o sincroniza com o painel. Desenvolvimento e recortes continuam como texto livre.'],['Sincroniza\u00e7\u00e3o segura','Mudan\u00e7as compat\u00edveis s\u00e3o combinadas. Conflitos preservam os dois lados e oferecem escolha expl\u00edcita. Marcadores ou YAML inv\u00e1lidos interrompem a sincroniza\u00e7\u00e3o com aviso.'],['Recortes comentados','Arraste uma \u00e1rea da imagem, escreva um coment\u00e1rio e acrescente o recorte \u00e0 nota. O arquivo original n\u00e3o \u00e9 modificado.'],['Pranchas no Canvas','Selecione imagens e use Prancha: gera um Canvas nativo com imagens, coment\u00e1rios, origens e notas anexadas.'],['Documenta\u00e7\u00e3o','Guia em portugu\u00eas e ingl\u00eas, demonstra\u00e7\u00e3o p\u00fablica fict\u00edcia, hist\u00f3rico e notas de vers\u00e3o detalhadas.']],guide:'https://github.com/arddhu-hub/grimarium/blob/main/docs/GUIDE.pt-BR.md',releases:'https://github.com/arddhu-hub/grimarium/releases'};
+module.exports={version:'1.3.1',title:'Notas e pranchas de cria\u00e7\u00e3o',summary:'Notas Markdown anexadas, anota\u00e7\u00e3o e tags sincronizadas, recortes comentados e pranchas no Canvas.',items:[['Notas de imagem','Crie uma nota opcional. Tags ficam no YAML; a se\u00e7\u00e3o Anota\u00e7\u00e3o sincroniza com o painel. Desenvolvimento e recortes continuam como texto livre.'],['Sincroniza\u00e7\u00e3o segura','Mudan\u00e7as compat\u00edveis s\u00e3o combinadas. Conflitos preservam os dois lados e oferecem escolha expl\u00edcita. Marcadores ou YAML inv\u00e1lidos interrompem a sincroniza\u00e7\u00e3o com aviso.'],['Recortes comentados','Arraste uma \u00e1rea da imagem, escreva um coment\u00e1rio e acrescente o recorte \u00e0 nota. O arquivo original n\u00e3o \u00e9 modificado.'],['Pranchas no Canvas','Selecione imagens e use Prancha: gera um Canvas nativo com imagens, coment\u00e1rios, origens e notas anexadas.'],['Documenta\u00e7\u00e3o','Guia em portugu\u00eas e ingl\u00eas, demonstra\u00e7\u00e3o p\u00fablica fict\u00edcia, hist\u00f3rico e notas de vers\u00e3o detalhadas.']],guide:'https://github.com/arddhu-hub/grimarium/blob/main/docs/GUIDE.pt-BR.md',releases:'https://github.com/arddhu-hub/grimarium/releases'};
 
 return module.exports;})();
 const I18N=(()=>{const module={exports:{}};
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
 // Portuguese source messages remain stable keys; English is the default UI.
-const pairs=`A\u00e7\u00f5es da imagem	Image actions
+const pairs=`Escreva um coment\u00e1rio para o detalhe	Write a comment for the detail
+Falha ao criar detalhe	Could not create the detail
+A nota foi movida; o detalhe foi preservado em 	The note was moved; the detail was preserved at 
+Adicionar detalhe	Add detail
+Imagem removida do cat\u00e1logo; a nota e o detalhe foram preservados	Image removed from the catalog; the note and detail were preserved
+Detalhe comentado adicionado \u00e0 nota	Commented detail added to the note
+Mantenha um \u00fanico t\u00edtulo da se\u00e7\u00e3o de anota\u00e7\u00e3o na nota	Keep exactly one annotation section heading in the note
+Refer\u00eancia de imagem	Image reference
+Ver origem	View source
+Marcar detalhe	Mark detail
+Detalhe de refer\u00eancia	Reference detail
+Marque uma \u00e1rea e explique o detalhe. A refer\u00eancia e o coment\u00e1rio ser\u00e3o acrescentados \u00e0 nota, preservando a imagem original.	Mark an area and explain the detail. The reference and comment will be added to the note, preserving the original image.
+Arraste para marcar um detalhe	Drag to mark a detail
+Coment\u00e1rio do detalhe	Detail comment
+A\u00e7\u00f5es da imagem	Image actions
 Imagem selecionada	Selected image
 Selecione uma imagem na biblioteca.	Select an image in the library.
 Novidades desta vers\u00e3o	What's new in this version
@@ -1563,7 +1659,7 @@ class LibraryView extends TextFileView{
    [t('Girar \u00e0 esquerda'),'rotate-ccw',()=>this.rotateImage(current(),-1)],
    [t('Girar \u00e0 direita'),'rotate-cw',()=>this.rotateImage(current(),1)],
    [item.attachedNote?t('Abrir nota'):t('Criar nota'),'file-pen-line',()=>this.imageNote(current())],
-   ['Recortar','crop',()=>this.cropImage(current())],
+   ['Marcar detalhe','scan',()=>this.cropImage(current())],
    [t('Nova vers\u00e3o'),'images',()=>this.pickVersion(current())],
    [current().trashed?t('Restaurar'):t('Lixeira'),current().trashed?'archive-restore':'trash-2',async()=>{await this.plugin.operations.trash(this.file.path,[item.id],!!current().trashed);await this.reloadCatalog();this.clearSelection();}],
   ];
@@ -1644,8 +1740,8 @@ class LibraryView extends TextFileView{
   if(!path){
    path=await new Promise(resolve=>{
     const modal=new Modal(this.app);modal.contentEl.createEl('h3',{text:t('Criar nota da imagem')});modal.contentEl.createEl('p',{text:t('Anota\u00e7\u00e3o e tags ser\u00e3o sincronizadas. O restante da nota fica livre.')});
-    const name=(item.name||t('Imagem')).replace(/\.[^.]+$/,'').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,100)||t('Imagem');
-    const input=modal.contentEl.createEl('input',{type:'text',attr:{'aria-label':t('Caminho da nova nota')}});input.value=t('Notas de imagens/')+name+'.md';
+    const name=N.noteName(item.name,t);
+    const input=modal.contentEl.createEl('input',{type:'text',attr:{'aria-label':t('Caminho da nova nota')}});input.value=this.file.path.replace(/\.imagelib$/,'.notes/')+name+'.md';
     button(modal.contentEl,t('Criar nota'),async()=>{const desired=input.value.trim();if(!C.safePath(desired)||!desired.toLowerCase().endsWith('.md'))throw Error(t('Use um caminho relativo do vault terminado em .md'));const target=await this.plugin.availablePath(desired);const folder=target.split('/').slice(0,-1).join('/');if(folder)await this.plugin.ensureFolder(folder);const created=await this.plugin.noteSync.attach(catalogPath,item.id,target);resolve(created);modal.close();});
     modal.onClose=()=>resolve(null);modal.open();input.focus();
    });
@@ -1662,25 +1758,29 @@ class LibraryView extends TextFileView{
  async cropImage(item){
   const file=this.app.vault.getAbstractFileByPath(item.file);if(!file)throw Error(t('Imagem ausente'));
   const bitmap=await createImageBitmap(new Blob([await this.app.vault.readBinary(file)]));const modal=new Modal(this.app);modal.modalEl.addClass('ail-crop-modal');
-  modal.contentEl.createEl('h3',{text:t('Recorte de refer\u00eancia')});modal.contentEl.createEl('p',{text:t('Arraste uma \u00e1rea e escreva por que ela importa. O recorte e o coment\u00e1rio ser\u00e3o acrescentados \u00e0 nota; o original permanece intacto.')});
-  const canvas=modal.contentEl.createEl('canvas',{cls:'ail-crop-stage',attr:{'aria-label':t('Arraste para selecionar a \u00e1rea do recorte')}});const scale=Math.min(900/bitmap.width,560/bitmap.height,1);canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');
+  modal.contentEl.createEl('h3',{text:t('Detalhe de refer\u00eancia')});modal.contentEl.createEl('p',{text:t('Marque uma \u00e1rea e explique o detalhe. A refer\u00eancia e o coment\u00e1rio ser\u00e3o acrescentados \u00e0 nota, preservando a imagem original.')});
+  const canvas=modal.contentEl.createEl('canvas',{cls:'ail-crop-stage',attr:{'aria-label':t('Arraste para marcar um detalhe')}});const scale=Math.min(900/bitmap.width,560/bitmap.height,1);canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');
   let start=null,end=null,drag=false,closed=false;const draw=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);if(start&&end){const box=Creation.cropRect(start,end,bitmap.width,bitmap.height);ctx.strokeStyle='#bda1f5';ctx.lineWidth=2;ctx.strokeRect(box.x*scale,box.y*scale,box.width*scale,box.height*scale);}};
   const point=e=>{const rect=canvas.getBoundingClientRect();return {x:Math.max(0,Math.min(bitmap.width,(e.clientX-rect.left)*bitmap.width/rect.width)),y:Math.max(0,Math.min(bitmap.height,(e.clientY-rect.top)*bitmap.height/rect.height))};};
-  canvas.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();start=point(e);end=start;drag=true;canvas.setPointerCapture(e.pointerId);draw();};canvas.onpointermove=e=>{if(!drag)return;end=point(e);draw();};canvas.onpointerup=e=>{if(!drag)return;end=point(e);drag=false;draw();};canvas.onpointercancel=()=>{drag=false;};
-  const comment=modal.contentEl.createEl('textarea',{attr:{placeholder:t('Coment\u00e1rio sobre este detalhe'),'aria-label':t('Coment\u00e1rio do recorte')}});
+   canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();start=point(e);end=start;drag=true;try{canvas.setPointerCapture(e.pointerId);}catch{}draw();});
+   const move=e=>{if(!drag)return;e.preventDefault();end=point(e);draw();};const finish=e=>{if(!drag)return;end=point(e);drag=false;draw();};
+   // Document listeners also handle release outside the stage if pointer capture
+   // is unavailable. Use the modal's document for detached Obsidian windows.
+   const doc=canvas.ownerDocument;doc.addEventListener('pointermove',move,true);doc.addEventListener('pointerup',finish,true);canvas.addEventListener('pointercancel',()=>{drag=false;});
+  const comment=modal.contentEl.createEl('textarea',{attr:{placeholder:t('Coment\u00e1rio sobre este detalhe'),'aria-label':t('Coment\u00e1rio do detalhe')}});
   const save=button(modal.contentEl,t('Adicionar \u00e0 nota'),async()=>{
-   if(!start||!end)throw Error(t('Selecione uma \u00e1rea da imagem'));const rect=Creation.cropRect(start,end,bitmap.width,bitmap.height);if(rect.width<3||rect.height<3)throw Error(t('Selecione uma \u00e1rea maior'));if(!comment.value.trim())throw Error(t('Escreva um coment\u00e1rio para o recorte'));
+   if(!start||!end)throw Error(t('Selecione uma \u00e1rea da imagem'));const rect=Creation.cropRect(start,end,bitmap.width,bitmap.height);if(rect.width<3||rect.height<3)throw Error(t('Selecione uma \u00e1rea maior'));if(!comment.value.trim())throw Error(t('Escreva um coment\u00e1rio para o detalhe'));
    save.disabled=true;try{
     const target=await this.imageNote(item,false);if(!target||closed)return;
     const output=canvas.ownerDocument.createElement('canvas');output.width=rect.width;output.height=rect.height;output.getContext('2d').drawImage(bitmap,rect.x,rect.y,rect.width,rect.height,0,0,rect.width,rect.height);
-    const blob=await new Promise(resolve=>output.toBlob(resolve,'image/png'));if(!blob)throw Error(t('Falha ao criar recorte'));const id=randomUUID(),dir=normalizePath((this.file.parent?.path||'')+'/'+this.file.basename+'.assets');await this.plugin.ensureFolder(dir);const path=dir+'/'+id+'.png';await this.app.vault.createBinary(path,await blob.arrayBuffer());
-    const noteFile=this.app.vault.getAbstractFileByPath(target);if(!noteFile)throw Error(t('A nota foi movida; o recorte foi preservado em ')+path);
-    const addition='\n\n## '+t('Recorte de refer\u00eancia')+'\n\n![['+path+']]\n\n'+comment.value.trim()+'\n';
+    const blob=await new Promise(resolve=>output.toBlob(resolve,'image/png'));if(!blob)throw Error(t('Falha ao criar detalhe'));const id=randomUUID(),dir=normalizePath((this.file.parent?.path||'')+'/'+this.file.basename+'.assets');await this.plugin.ensureFolder(dir);const path=dir+'/'+id+'.png';await this.app.vault.createBinary(path,await blob.arrayBuffer());
+    const noteFile=this.app.vault.getAbstractFileByPath(target);if(!noteFile)throw Error(t('A nota foi movida; o detalhe foi preservado em ')+path);
+    const addition='\n\n## '+t('Detalhe de refer\u00eancia')+'\n\n![['+path+']]\n\n'+comment.value.trim()+'\n';
     if(this.app.vault.process)await this.app.vault.process(noteFile,text=>text+addition);else{const text=await this.app.vault.read(noteFile);await this.app.vault.modify(noteFile,text+addition);}
-    await this.plugin.operations.transaction([this.file.path],t('Adicionar recorte'),docs=>{const record=docs[this.file.path].items.find(i=>i.id===item.id);if(!record)throw Error(t('Imagem removida do cat\u00e1logo; a nota e o recorte foram preservados'));record.crops??=[];record.crops.push({id,file:path,sourceFile:item.file,rect,comment:comment.value.trim(),notePath:target,createdAt:new Date().toISOString()});});
-    modal.close();await this.reloadCatalog();new Notice(t('Recorte comentado adicionado \u00e0 nota'));
+    await this.plugin.operations.transaction([this.file.path],t('Adicionar detalhe'),docs=>{const record=docs[this.file.path].items.find(i=>i.id===item.id);if(!record)throw Error(t('Imagem removida do cat\u00e1logo; a nota e o detalhe foram preservados'));record.crops??=[];record.crops.push({id,file:path,sourceFile:item.file,rect,comment:comment.value.trim(),notePath:target,createdAt:new Date().toISOString()});});
+    modal.close();await this.reloadCatalog();new Notice(t('Detalhe comentado adicionado \u00e0 nota'));
    }finally{save.disabled=false;}
-  });modal.onClose=()=>{closed=true;bitmap.close();};modal.open();draw();
+   });modal.onClose=()=>{closed=true;doc.removeEventListener('pointermove',move,true);doc.removeEventListener('pointerup',finish,true);bitmap.close();};modal.open();draw();
  }
 
  async copyImageEmbed(item){
@@ -1745,7 +1845,8 @@ module.exports=class ImageLibraryPlugin extends Plugin{
    e.preventDefault();e.stopImmediatePropagation();
    if(e.type==='drop')view.receive(e.dataTransfer);
   };
-  this.dropInterceptor=intercept;this.watchedWindows=new WeakSet();this.watchWindow(window);
+  this.libraryTree=new LibraryTree({vault:this.app.vault,workspace:this.app.workspace,notice:message=>new Notice(message)});this.register(()=>this.libraryTree.stop());this.app.workspace.onLayoutReady(()=>this.libraryTree.refresh());for(const event of ['create','modify','delete','rename'])this.registerEvent(this.app.vault.on(event,()=>{clearTimeout(this.treeRefresh);this.treeRefresh=setTimeout(()=>this.libraryTree.refresh().catch(e=>new Notice(e.message)),250);}));this.register(()=>clearTimeout(this.treeRefresh));
+   this.dropInterceptor=intercept;this.watchedWindows=new WeakSet();this.watchWindow(window);
   this.registerEvent(this.app.workspace.on('window-open',(...args)=>{for(const arg of args){const win=arg?.win||arg?.doc?.defaultView;if(win)this.watchWindow(win);}}));
   this.assetStyle=document.createElement('style');document.head.appendChild(this.assetStyle);this.register(()=>this.assetStyle.remove());
   this.addCommand({id:'toggle-library-assets',name:t('Mostrar/ocultar pastas de imagens no explorador'),callback:()=>{this.assetsVisible=!this.assetsVisible;this.refreshAssetVisibility();}});
@@ -1770,7 +1871,7 @@ module.exports=class ImageLibraryPlugin extends Plugin{
   if(!win||!this.watchedWindows||this.watchedWindows.has(win))return;
   this.watchedWindows.add(win);
   this.registerDomEvent(win,'dragover',this.dropInterceptor,true);this.registerDomEvent(win,'drop',this.dropInterceptor,true);
-  const doc=win.document;if(!doc?.body)return;
+  const doc=win.document;if(!doc?.body)return;this.libraryTree?.watch(doc);
   const decorate=()=>{for(const title of doc.querySelectorAll('.nav-file-title[data-path$=".imagelib"]')){
    if(title.querySelector('.ail-file-icon'))continue;
    const icon=doc.createElement('span');icon.className='tree-item-icon ail-file-icon';setIcon(icon,ICON);title.prepend(icon);

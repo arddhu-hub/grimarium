@@ -14,7 +14,7 @@ Guarde imagens como arquivos reais do vault, organize um catálogo visual, desen
 
 - **Biblioteca visual:** mosaico, grade e lista, busca, tags, anotação, estrelas e paleta.
 - **Nota da imagem:** escrita livre com anotação e tags sincronizadas nos dois sentidos.
-- **Recortes comentados:** registre o detalhe que importa, na própria nota, mantendo o original.
+- **Detalhes comentados:** registre o detalhe que importa, na própria nota, mantendo o original.
 - **Prancha de criação:** reúna imagens selecionadas, comentários, origens e notas num Canvas nativo.
 - **Organização:** seleção múltipla, ações em lote, lixeira/restauração, versões, rotação, desfazer, duplicatas e integridade.
 - **Uso nas notas:** copie o embed ou a imagem, conecte notas existentes e exporte por ZIP ou pasta do vault.
@@ -25,7 +25,7 @@ Selecione uma imagem e use **Criar nota**. A anotação curta e as tags passam a
 
 ![Nota fictícia com anotação, desenvolvimento e detalhe](docs/images/note.png)
 
-Use **Recortar** para selecionar uma área e acrescentá-la à nota com um comentário. Para reunir referências, selecione várias imagens e clique em **Prancha**.
+Use **Marcar detalhe** para selecionar uma área e acrescentá-la à nota com um comentário. Para reunir referências, selecione várias imagens e clique em **Prancha**.
 
 ![Recorte comentado em demonstração fictícia](docs/images/crop.png)
 
@@ -45,7 +45,7 @@ O ID público é `grimarium`. Desative a instalação antiga de desenvolvimento 
 
 O catálogo é JSON `.imagelib`; imagens e miniaturas são arquivos comuns; as notas opcionais são Markdown e as pranchas são Canvas. Desinstalar não apaga nada disso. Faça backup de catálogos, notas e assets juntos, preservando caminhos relativos ao vault. Pastas antigas podem continuar sendo usadas após mover catálogos.
 
-A sincronização cuida apenas da anotação delimitada e das tags YAML. Não remova os marcadores nem o identificador da imagem. Tags válidas em notas entram no índice nativo; tags e vínculos apenas no JSON não alimentam Tags/Backlinks automaticamente. Cartões de texto no Canvas são cópias do momento da criação, sem sincronização posterior.
+A sincronização cuida apenas da anotação delimitada e das tags YAML. Preserve o título da seção Anotação e o identificador da imagem. Tags válidas em notas entram no índice nativo; tags e vínculos apenas no JSON não alimentam Tags/Backlinks automaticamente. Cartões de texto no Canvas são cópias do momento da criação, sem sincronização posterior.
 
 Desfazer guarda até 20 operações da sessão e preserva arquivos criados. A lixeira não apaga arquivos físicos. A exportação copia as imagens ativas, com JSON opcional; não inclui como arquivos as notas, recortes ou versões inativas. Fontes da web podem omitir dados ou bloquear downloads, e duplicatas são verificadas por conteúdo exato, sem busca por semelhança visual. Use uma aba editável por catálogo.
 
@@ -58,3 +58,5 @@ Build e testes: `npm ci --ignore-scripts`, `npm run build`, `npm test`. Não há
 Projeto e manutenção: **Arddhu**. Toda codificação própria e adaptações pelo **OpenAI Codex sob direção de Arddhu**. Baseado em partes do [Grimorio](https://github.com/Dohkku/grimorio), de **Frederick Andrade Pérez (Dohkku)**, que inspira e é homenageado pelo projeto.
 
 **AGPL-3.0-only**, sem garantia. Autoria original e avisos de dependências foram preservados. Não é um produto oficial do Grimorio ou do Obsidian. [Licença](LICENSE.md) · [Procedência](ATTRIBUTION.md) · [Ícone](ICON-LICENSE.txt).
+
+As notas anexadas aparecem como filhas expansíveis da biblioteca no explorador. Os arquivos Markdown continuam reais e mantêm seus vínculos. Use **Marcar detalhe** para selecionar uma área com comentário, preservando o original.

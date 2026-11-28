@@ -25,3 +25,7 @@ Node tests add optional note creation, a real development-only YAML parser, both
 The separate Ubuntu/Chromium demonstration executes the compiled plugin in a fictional in-memory vault. It verifies panel-to-note and note-to-panel edits, List label visibility, actual pointer-selected crop output dimensions, note insertion and original preservation. Captures are labeled fictional; the shell/Markdown/Canvas adapters are not native Obsidian. See docs/DEMO.md and docs/demo/capture-results.json. Installed-Obsidian theme/layout, native clipboard and OS integrations still need real-user validation; Linux browser coverage is not a claim of full native Linux Obsidian support.
 
 Final 1.3.0 check: 47 Node tests pass. All six Ubuntu browser scenes pass, including language switching/persistence without modifying user content; documentation captures and fictional data are entirely English. English is the default UI and Portuguese is selectable in plugin settings.
+
+## 1.3.1 follow-up
+
+53 Node tests pass, including note heading persistence, legacy migration, malformed-note protection, readable default names and catalog child indexing. Seven Linux Chromium scenarios cover collapse/expand and duplicate entry hiding. The detail-drag scenario uses trusted CDP mouse press/move/release, saves a PNG and appends it to the attached note. This fictional host is not a native Obsidian appearance test. Native 1.15.1 Modal lifecycle source was read to check compatibility; no application code was copied.
