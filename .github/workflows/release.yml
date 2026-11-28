@@ -53,8 +53,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(node -p "require('./manifest.json').version")
+          NOTES="docs/releases/$VERSION.md"
+          if [ ! -f "$NOTES" ]; then NOTES=RELEASE.md; fi
           if gh release view "$VERSION" >/dev/null 2>&1; then
-            echo "Release already exists; leaving its assets unchanged."
+            gh release edit "$VERSION" --notes-file "$NOTES"
+            echo "Release notes updated; leaving installable assets unchanged."
           else
-            gh release create "$VERSION" --target "$GITHUB_SHA" --title "Grimarium $VERSION" --notes-file RELEASE.md dist/main.js dist/manifest.json dist/styles.css
+            gh release create "$VERSION" --target "$GITHUB_SHA" --title "Grimarium $VERSION" --notes-file "$NOTES" dist/main.js dist/manifest.json dist/styles.css
           fi
