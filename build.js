@@ -13,4 +13,4 @@ fs.mkdirSync('dist',{recursive:true});
 const notices=['LICENSE','ATTRIBUTION.md','ICON-LICENSE.txt'].map(f=>fs.readFileSync(f,'utf8')).join('\n\n');
 const output='/*\n'+notices.replaceAll('*/','* /')+'\n*/\n'+main;
 fs.writeFileSync('dist/main.js',output.replace(/\r\n/g,'\n').replace(/[\u007f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')),'utf8');
-for(const f of ['manifest.json','styles.css','LICENSE.md','ATTRIBUTION.md','ICON-LICENSE.txt'])fs.copyFileSync(f,'dist/'+f);
+for(const f of ['manifest.json','styles.css','LICENSE.md','ATTRIBUTION.md','ICON-LICENSE.txt'])fs.writeFileSync('dist/'+f,fs.readFileSync(f,'utf8').replace(/\r\n/g,'\n'),'utf8');
