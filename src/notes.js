@@ -60,9 +60,10 @@ function merge(baseline,catalog,note){
 }
 function create(item,yaml){
  const t=yaml.t||((value)=>value);const current=state(item),source=item.source?.pageUrl||item.source?.imageUrl;
- const heading=t('Anotação');return ['---',yaml.stringify({tags:current.tags,grimarium:{imageId:item.id,annotationHeading:heading}}).trimEnd(),'---','','# '+noteName(item.name,t),'','![['+item.file+']]','',source?'['+t('Ver origem')+']('+source.replace(/[\s()]/g,c=>encodeURIComponent(c))+')':'','','## '+heading,'',current.note,'','## '+t('Desenvolvimento'),'',''].join('\n');
+ const heading=t('Anotação');return ['---',yaml.stringify({tags:current.tags,grimarium:{imageId:item.id,annotationHeading:heading}}).trimEnd(),'---','','# '+noteTitle(item,t),'','![['+item.file+']]','',source?'['+t('Ver origem')+']('+source.replace(/[\s()]/g,c=>encodeURIComponent(c))+')':'','','## '+heading,'',current.note,'','## '+t('Desenvolvimento'),'',''].join('\n');
 }
 function noteName(name,t=x=>x){const base=String(name||'').replace(/\.[^.]+$/,'').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,100);return !base||/^[a-f\d-]{24,}$/i.test(base)?t('Referência de imagem'):base;}
+function noteTitle(item,t=x=>x){const base=noteName(item.name,t);if(base!==t('Referência de imagem'))return base;const label=(item.tags||[]).slice(0,2).join(' - ').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,60);return base+(label?' - '+label:'');}
 class NoteSync{
  constructor({vault,operations,yaml,notice=()=>{},changed=()=>{}}){Object.assign(this,{vault,operations,yaml,notice,changed});this.queue=Promise.resolve();this.catalogs=new Map();this.pending=new Set();this.reported=new Set();this.stopped=false;}
  enqueue(fn){const task=this.queue.then(fn);this.queue=task.catch(()=>{});return task;}
@@ -102,10 +103,10 @@ class NoteSync{
  async commit(path,id,snapshot,edit){const result=await this.operations.transaction([path],'Sincronizar nota',docs=>{const current=docs[path].items.find(i=>i.id===id);if(!current?.attachedNote||current.attachedNote.path!==snapshot.item.attachedNote.path||!equal(state(current),snapshot.catalog))throw Error('A imagem mudou durante a sincronização. Tente novamente.');edit(current);},{history:false});this.index(path,result.docs[path]);this.changed(path,id);}
  resolve(path,id,side){return this.enqueue(()=>this.syncItem(path,id,side));}
  async attach(path,id,notePath){return this.enqueue(async()=>{
-  const catalog=JSON.parse(await this.vault.read(this.vault.getAbstractFileByPath(path))),item=catalog.items.find(i=>i.id===id);if(!item)throw Error('Imagem não encontrada');if(item.attachedNote)return item.attachedNote.path;
+  const catalog=JSON.parse(await this.vault.read(this.vault.getAbstractFileByPath(path))),item=catalog.items.find(i=>i.id===id);if(!item)throw Error('Imagem não encontrada');if(item.attachedNote&&this.vault.getAbstractFileByPath(item.attachedNote.path))return item.attachedNote.path;
   if(this.vault.getAbstractFileByPath(notePath))throw Error('Já existe uma nota nesse caminho');
   await this.vault.create(notePath,create(item,this.yaml));
-  const result=await this.operations.transaction([path],'Criar nota da imagem',docs=>{const current=docs[path].items.find(i=>i.id===id);if(!current||current.attachedNote||!equal(state(current),state(item)))throw Error('A imagem mudou; a nota criada foi preservada.');current.attachedNote={path:notePath,sync:state(item)};});this.index(path,result.docs[path]);return notePath;
+  const result=await this.operations.transaction([path],'Criar nota da imagem',docs=>{const current=docs[path].items.find(i=>i.id===id);if(!current||current.attachedNote?.path!==item.attachedNote?.path||(current.attachedNote&&this.vault.getAbstractFileByPath(current.attachedNote.path))||!equal(state(current),state(item)))throw Error('A imagem mudou; a nota criada foi preservada.');current.attachedNote={path:notePath,sync:state(item),...(item.attachedNote?{recoveredFrom:copy(item.attachedNote)}:{})};});this.index(path,result.docs[path]);return notePath;
  });}
 }
-module.exports={START,END,tags,state,equal,parse,write,modernize,merge,create,noteName,NoteSync};
+module.exports={START,END,tags,state,equal,parse,write,modernize,merge,create,noteName,noteTitle,NoteSync};

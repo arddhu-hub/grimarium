@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.2 — 2026-11-28
+
+- Automatically create a note when saving a marked detail, including recovery from a missing attached note.
+- Reuse existing notes without overwriting their text.
+- Replace hash-based default note names with a readable reference title and up to two tags.
+
+
 ## 1.3.1 — 2026-11-28
 
 - Expand attached Markdown notes beneath their library in the File Explorer; retain all real file paths.

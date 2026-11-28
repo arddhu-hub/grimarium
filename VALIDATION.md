@@ -29,3 +29,7 @@ Final 1.3.0 check: 47 Node tests pass. All six Ubuntu browser scenes pass, inclu
 ## 1.3.1 follow-up
 
 53 Node tests pass, including note heading persistence, legacy migration, malformed-note protection, readable default names and catalog child indexing. Seven Linux Chromium scenarios cover collapse/expand and duplicate entry hiding. The detail-drag scenario uses trusted CDP mouse press/move/release, saves a PNG and appends it to the attached note. This fictional host is not a native Obsidian appearance test. Native 1.15.1 Modal lifecycle source was read to check compatibility; no application code was copied.
+
+## 1.3.2 follow-up
+
+57 Node tests pass. The `detail-missing` Linux Chromium scenario deletes the synthetic attached note, performs an actual mouse selection, and verifies a fresh note, PNG detail and persisted attachment path. Existing Markdown reuse and tag-derived hash fallback titles have regression coverage. No native app UI was controlled.

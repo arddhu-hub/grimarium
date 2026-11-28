@@ -1039,9 +1039,10 @@ function merge(baseline,catalog,note){
 }
 function create(item,yaml){
  const t=yaml.t||((value)=>value);const current=state(item),source=item.source?.pageUrl||item.source?.imageUrl;
- const heading=t('Anota\u00e7\u00e3o');return ['---',yaml.stringify({tags:current.tags,grimarium:{imageId:item.id,annotationHeading:heading}}).trimEnd(),'---','','# '+noteName(item.name,t),'','![['+item.file+']]','',source?'['+t('Ver origem')+']('+source.replace(/[\s()]/g,c=>encodeURIComponent(c))+')':'','','## '+heading,'',current.note,'','## '+t('Desenvolvimento'),'',''].join('\n');
+ const heading=t('Anota\u00e7\u00e3o');return ['---',yaml.stringify({tags:current.tags,grimarium:{imageId:item.id,annotationHeading:heading}}).trimEnd(),'---','','# '+noteTitle(item,t),'','![['+item.file+']]','',source?'['+t('Ver origem')+']('+source.replace(/[\s()]/g,c=>encodeURIComponent(c))+')':'','','## '+heading,'',current.note,'','## '+t('Desenvolvimento'),'',''].join('\n');
 }
 function noteName(name,t=x=>x){const base=String(name||'').replace(/\.[^.]+$/,'').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,100);return !base||/^[a-f\d-]{24,}$/i.test(base)?t('Refer\u00eancia de imagem'):base;}
+function noteTitle(item,t=x=>x){const base=noteName(item.name,t);if(base!==t('Refer\u00eancia de imagem'))return base;const label=(item.tags||[]).slice(0,2).join(' - ').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,60);return base+(label?' - '+label:'');}
 class NoteSync{
  constructor({vault,operations,yaml,notice=()=>{},changed=()=>{}}){Object.assign(this,{vault,operations,yaml,notice,changed});this.queue=Promise.resolve();this.catalogs=new Map();this.pending=new Set();this.reported=new Set();this.stopped=false;}
  enqueue(fn){const task=this.queue.then(fn);this.queue=task.catch(()=>{});return task;}
@@ -1081,13 +1082,13 @@ class NoteSync{
  async commit(path,id,snapshot,edit){const result=await this.operations.transaction([path],'Sincronizar nota',docs=>{const current=docs[path].items.find(i=>i.id===id);if(!current?.attachedNote||current.attachedNote.path!==snapshot.item.attachedNote.path||!equal(state(current),snapshot.catalog))throw Error('A imagem mudou durante a sincroniza\u00e7\u00e3o. Tente novamente.');edit(current);},{history:false});this.index(path,result.docs[path]);this.changed(path,id);}
  resolve(path,id,side){return this.enqueue(()=>this.syncItem(path,id,side));}
  async attach(path,id,notePath){return this.enqueue(async()=>{
-  const catalog=JSON.parse(await this.vault.read(this.vault.getAbstractFileByPath(path))),item=catalog.items.find(i=>i.id===id);if(!item)throw Error('Imagem n\u00e3o encontrada');if(item.attachedNote)return item.attachedNote.path;
+  const catalog=JSON.parse(await this.vault.read(this.vault.getAbstractFileByPath(path))),item=catalog.items.find(i=>i.id===id);if(!item)throw Error('Imagem n\u00e3o encontrada');if(item.attachedNote&&this.vault.getAbstractFileByPath(item.attachedNote.path))return item.attachedNote.path;
   if(this.vault.getAbstractFileByPath(notePath))throw Error('J\u00e1 existe uma nota nesse caminho');
   await this.vault.create(notePath,create(item,this.yaml));
-  const result=await this.operations.transaction([path],'Criar nota da imagem',docs=>{const current=docs[path].items.find(i=>i.id===id);if(!current||current.attachedNote||!equal(state(current),state(item)))throw Error('A imagem mudou; a nota criada foi preservada.');current.attachedNote={path:notePath,sync:state(item)};});this.index(path,result.docs[path]);return notePath;
+  const result=await this.operations.transaction([path],'Criar nota da imagem',docs=>{const current=docs[path].items.find(i=>i.id===id);if(!current||current.attachedNote?.path!==item.attachedNote?.path||(current.attachedNote&&this.vault.getAbstractFileByPath(current.attachedNote.path))||!equal(state(current),state(item)))throw Error('A imagem mudou; a nota criada foi preservada.');current.attachedNote={path:notePath,sync:state(item),...(item.attachedNote?{recoveredFrom:copy(item.attachedNote)}:{})};});this.index(path,result.docs[path]);return notePath;
  });}
 }
-module.exports={START,END,tags,state,equal,parse,write,modernize,merge,create,noteName,NoteSync};
+module.exports={START,END,tags,state,equal,parse,write,modernize,merge,create,noteName,noteTitle,NoteSync};
 
 return module.exports;})();
 const {LibraryTree}=(()=>{const module={exports:{}};
@@ -1157,13 +1158,21 @@ module.exports={cropRect,board};
 return module.exports;})();
 const NEWS=(()=>{const module={exports:{}};
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
-module.exports={version:'1.3.1',title:'Notas e pranchas de cria\u00e7\u00e3o',summary:'Notas Markdown anexadas, anota\u00e7\u00e3o e tags sincronizadas, recortes comentados e pranchas no Canvas.',items:[['Notas de imagem','Crie uma nota opcional. Tags ficam no YAML; a se\u00e7\u00e3o Anota\u00e7\u00e3o sincroniza com o painel. Desenvolvimento e recortes continuam como texto livre.'],['Sincroniza\u00e7\u00e3o segura','Mudan\u00e7as compat\u00edveis s\u00e3o combinadas. Conflitos preservam os dois lados e oferecem escolha expl\u00edcita. Marcadores ou YAML inv\u00e1lidos interrompem a sincroniza\u00e7\u00e3o com aviso.'],['Recortes comentados','Arraste uma \u00e1rea da imagem, escreva um coment\u00e1rio e acrescente o recorte \u00e0 nota. O arquivo original n\u00e3o \u00e9 modificado.'],['Pranchas no Canvas','Selecione imagens e use Prancha: gera um Canvas nativo com imagens, coment\u00e1rios, origens e notas anexadas.'],['Documenta\u00e7\u00e3o','Guia em portugu\u00eas e ingl\u00eas, demonstra\u00e7\u00e3o p\u00fablica fict\u00edcia, hist\u00f3rico e notas de vers\u00e3o detalhadas.']],guide:'https://github.com/arddhu-hub/grimarium/blob/main/docs/GUIDE.pt-BR.md',releases:'https://github.com/arddhu-hub/grimarium/releases'};
+module.exports={version:'1.3.2',title:'Marca\u00e7\u00e3o com nota autom\u00e1tica',summary:'A marca\u00e7\u00e3o cria a nota necess\u00e1ria e usa nomes leg\u00edveis.',items:[['Nota criada ao marcar', 'Adicionar \u00e0 nota cria a nota automaticamente, inclusive quando o v\u00ednculo anterior aponta para um arquivo ausente. A sele\u00e7\u00e3o e o coment\u00e1rio s\u00e3o mantidos.'], ['Nomes leg\u00edveis', 'O nome da imagem \u00e9 usado quando leg\u00edvel. Para nomes em hash, o padr\u00e3o usa Refer\u00eancia de imagem e at\u00e9 duas tags, com numera\u00e7\u00e3o para repetidos.'], ['Notas existentes', 'Notas existentes s\u00e3o reutilizadas e seus nomes s\u00e3o preservados. Uma nota ausente s\u00f3 pode ser reconstru\u00edda com a anota\u00e7\u00e3o e as tags ainda dispon\u00edveis no cat\u00e1logo.']],guide:'https://github.com/arddhu-hub/grimarium/blob/main/docs/GUIDE.pt-BR.md',releases:'https://github.com/arddhu-hub/grimarium/releases'};
 
 return module.exports;})();
 const I18N=(()=>{const module={exports:{}};
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
 // Portuguese source messages remain stable keys; English is the default UI.
-const pairs=`Escreva um coment\u00e1rio para o detalhe	Write a comment for the detail
+const pairs=`Marca\u00e7\u00e3o com nota autom\u00e1tica	Mark details with automatic notes
+A marca\u00e7\u00e3o cria a nota necess\u00e1ria e usa nomes leg\u00edveis.	Marking a detail creates the required note and uses readable names.
+Nota criada ao marcar	A note when you mark a detail
+Adicionar \u00e0 nota cria a nota automaticamente, inclusive quando o v\u00ednculo anterior aponta para um arquivo ausente. A sele\u00e7\u00e3o e o coment\u00e1rio s\u00e3o mantidos.	Add to note creates the note automatically, including when an old attachment points to a missing file. The selection and comment are retained.
+Nomes leg\u00edveis	Readable names
+O nome da imagem \u00e9 usado quando leg\u00edvel. Para nomes em hash, o padr\u00e3o usa Refer\u00eancia de imagem e at\u00e9 duas tags, com numera\u00e7\u00e3o para repetidos.	Readable image names become note names. For hash names, the default uses Image reference and up to two tags, with numeric suffixes for duplicates.
+Notas existentes	Existing notes
+Notas existentes s\u00e3o reutilizadas e seus nomes s\u00e3o preservados. Uma nota ausente s\u00f3 pode ser reconstru\u00edda com a anota\u00e7\u00e3o e as tags ainda dispon\u00edveis no cat\u00e1logo.	Existing notes are reused and their names are preserved. A missing note can only be reconstructed from the annotation and tags still available in the catalog.
+Escreva um coment\u00e1rio para o detalhe	Write a comment for the detail
 Falha ao criar detalhe	Could not create the detail
 A nota foi movida; o detalhe foi preservado em 	The note was moved; the detail was preserved at 
 Adicionar detalhe	Add detail
@@ -1734,13 +1743,15 @@ class LibraryView extends TextFileView{
   const data=Creation.board(items,()=>randomUUID().replaceAll('-',''),t);
   const file=await this.app.vault.create(path,JSON.stringify(data,null,2));await this.app.workspace.getLeaf('tab').openFile(file);
  }
- async imageNote(item,open=true){
+ async imageNote(item,open=true,automatic=false){
   const catalogPath=this.file.path;
   let path=this.catalogData.items.find(i=>i.id===item.id)?.attachedNote?.path;
+  if(path&&!this.app.vault.getAbstractFileByPath(path))path=null;
+  if(!path&&automatic){const desired=this.file.path.replace(/\.imagelib$/,'.notes/')+N.noteTitle(item,t)+'.md';const target=await this.plugin.availablePath(desired);await this.plugin.ensureFolder(target.split('/').slice(0,-1).join('/'));path=await this.plugin.noteSync.attach(catalogPath,item.id,target);await this.reloadCatalog();}
   if(!path){
    path=await new Promise(resolve=>{
     const modal=new Modal(this.app);modal.contentEl.createEl('h3',{text:t('Criar nota da imagem')});modal.contentEl.createEl('p',{text:t('Anota\u00e7\u00e3o e tags ser\u00e3o sincronizadas. O restante da nota fica livre.')});
-    const name=N.noteName(item.name,t);
+    const name=N.noteTitle(item,t);
     const input=modal.contentEl.createEl('input',{type:'text',attr:{'aria-label':t('Caminho da nova nota')}});input.value=this.file.path.replace(/\.imagelib$/,'.notes/')+name+'.md';
     button(modal.contentEl,t('Criar nota'),async()=>{const desired=input.value.trim();if(!C.safePath(desired)||!desired.toLowerCase().endsWith('.md'))throw Error(t('Use um caminho relativo do vault terminado em .md'));const target=await this.plugin.availablePath(desired);const folder=target.split('/').slice(0,-1).join('/');if(folder)await this.plugin.ensureFolder(folder);const created=await this.plugin.noteSync.attach(catalogPath,item.id,target);resolve(created);modal.close();});
     modal.onClose=()=>resolve(null);modal.open();input.focus();
@@ -1771,7 +1782,7 @@ class LibraryView extends TextFileView{
   const save=button(modal.contentEl,t('Adicionar \u00e0 nota'),async()=>{
    if(!start||!end)throw Error(t('Selecione uma \u00e1rea da imagem'));const rect=Creation.cropRect(start,end,bitmap.width,bitmap.height);if(rect.width<3||rect.height<3)throw Error(t('Selecione uma \u00e1rea maior'));if(!comment.value.trim())throw Error(t('Escreva um coment\u00e1rio para o detalhe'));
    save.disabled=true;try{
-    const target=await this.imageNote(item,false);if(!target||closed)return;
+     const target=await this.imageNote(item,false,true);if(!target||closed)return;
     const output=canvas.ownerDocument.createElement('canvas');output.width=rect.width;output.height=rect.height;output.getContext('2d').drawImage(bitmap,rect.x,rect.y,rect.width,rect.height,0,0,rect.width,rect.height);
     const blob=await new Promise(resolve=>output.toBlob(resolve,'image/png'));if(!blob)throw Error(t('Falha ao criar detalhe'));const id=randomUUID(),dir=normalizePath((this.file.parent?.path||'')+'/'+this.file.basename+'.assets');await this.plugin.ensureFolder(dir);const path=dir+'/'+id+'.png';await this.app.vault.createBinary(path,await blob.arrayBuffer());
     const noteFile=this.app.vault.getAbstractFileByPath(target);if(!noteFile)throw Error(t('A nota foi movida; o detalhe foi preservado em ')+path);

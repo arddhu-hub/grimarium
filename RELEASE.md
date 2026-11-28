@@ -1,5 +1,7 @@
-# Grimarium 1.3.1
+# Grimarium 1.3.2
 
-Image notes now expand beneath their library in the File Explorer, keeping their real Markdown paths. New notes use readable names and cleaner formatting; standard 1.3.0 annotation markers migrate after successful synchronization.
+**Mark detail** now creates the image note automatically if needed, without interrupting the selected area or comment. A stale attachment pointing at a missing note is also handled: a fresh note is created and linked using the annotation and tags still stored in the catalog. Missing free-form Markdown content cannot be recovered from the catalog.
 
-**Mark detail** replaces Crop. Selection uses document-level pointer handling as a fallback and preserves the source image. Tested with actual CDP mouse input in the fictional Linux host, in addition to Node persistence and compatibility tests. Native Obsidian appearance still needs user confirmation.
+New notes use the readable image name. For raw hash names, the fallback combines “Image reference” with up to two image tags; duplicate names receive numeric suffixes. Existing notes are reused and never overwritten. Existing note filenames are not renamed by this patch.
+
+Validated with 57 Node tests including missing-note recreation, attachment reuse and tag-based filenames, plus the isolated Linux browser detail-selection flow.

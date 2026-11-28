@@ -37,6 +37,11 @@
       "scene": "detail-drag",
       "passed": true,
       "bytes": 186796
+    },
+    {
+      "scene": "detail-missing",
+      "passed": true,
+      "bytes": 188894
     }
   ]
 }

@@ -36,5 +36,8 @@ class CDP:
    if message.get('id')==number:
     if 'error' in message:raise RuntimeError(str(message['error']))
     return message.get('result',{})
- def evaluate(self,expression):return self.call('Runtime.evaluate',{'expression':expression,'returnByValue':True}).get('result',{}).get('value')
+ def evaluate(self,expression):
+  result=self.call('Runtime.evaluate',{'expression':expression,'returnByValue':True,'awaitPromise':True})
+  if 'exceptionDetails' in result:raise RuntimeError(str(result['exceptionDetails']))
+  return result.get('result',{}).get('value')
  def close(self):self.reader.close();self.socket.close()

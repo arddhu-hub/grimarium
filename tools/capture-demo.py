@@ -25,13 +25,13 @@ with tempfile.TemporaryDirectory(prefix='grimarium-demo-') as profile:
   pages=json.load(urllib.request.urlopen('http://127.0.0.1:'+port+'/json/list'))
   client=CDP(next(p['webSocketDebuggerUrl'] for p in pages if p['type']=='page'))
   client.call('Emulation.setDeviceMetricsOverride',{'width':1440,'height':1000,'deviceScaleFactor':1,'mobile':False})
-  for scene in ['gallery','note','crop','canvas','list','crop-save','detail-drag']:
+  for scene in (sys.argv[1:] or ['gallery','note','crop','canvas','list','crop-save','detail-drag']):
    target=out/(scene+'.png');client.call('Page.navigate',{'url':'http://127.0.0.1:'+str(server.server_port)+'/?scene='+scene})
    deadline=time.monotonic()+45
    while not client.evaluate('window.demoReady===true || document.documentElement.dataset.tests===\"failed\"'):
     if time.monotonic()>deadline:raise RuntimeError('Demo readiness timeout: '+scene)
     time.sleep(.1)
-   if scene=='detail-drag':
+   if scene in ['detail-drag','detail-missing']:
     rect=client.evaluate("(()=>{const r=document.querySelector('.ail-crop-stage').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()")
     start={'x':rect['x']+rect['w']*.28,'y':rect['y']+rect['h']*.16}
     end={'x':rect['x']+rect['w']*.7,'y':rect['y']+rect['h']*.4}
@@ -45,6 +45,13 @@ with tempfile.TemporaryDirectory(prefix='grimarium-demo-') as profile:
     while not client.evaluate("demoPlugin.app.vault.getFiles().some(f=>f.path.endsWith('.png')&&!f.path.startsWith('assets/'))"):
      if time.monotonic()>deadline:raise RuntimeError('Actual mouse drag did not persist a detail')
      time.sleep(.1)
+   if scene=='detail-missing':
+    recovered=None;deadline=time.monotonic()+15
+    while not recovered:
+     recovered=client.evaluate("(()=>{const p=demoPlugin.app.vault.getFiles().find(f=>f.path.endsWith('.imagelib'));return demoPlugin.app.vault.read(p).then(raw=>{const item=JSON.parse(raw).items[0];return item.crops?.length?{note:item.attachedNote.path,detailNote:item.crops.at(-1).notePath,exists:!!demoPlugin.app.vault.getAbstractFileByPath(item.attachedNote.path)}:null})})()")
+     if time.monotonic()>deadline:raise RuntimeError('Missing-note persistence timeout')
+     time.sleep(.1)
+    if not recovered['exists'] or recovered['note']!=recovered['detailNote'] or recovered['note']=='Image notes/Tidewatch Lighthouse.md':raise RuntimeError('Missing-note recovery did not persist a fresh attachment')
    time.sleep(2.2)
    status=client.evaluate('({passed:document.documentElement.dataset.tests===\"passed\",failures:document.documentElement.dataset.failures})')
    data=client.call('Page.captureScreenshot',{'format':'png','captureBeyondViewport':False})
@@ -54,5 +61,8 @@ with tempfile.TemporaryDirectory(prefix='grimarium-demo-') as profile:
   client.close()
  finally:
   browser.terminate();browser.wait(timeout=10);server.shutdown()
-(ROOT/'docs/demo/capture-results.json').write_text(json.dumps({'platform':'Linux','browser':'Chromium headless','fixture':'fictional in-memory vault only','results':results},indent=2)+'\n',encoding='utf-8')
+report=ROOT/'docs/demo/capture-results.json'
+previous=json.loads(report.read_text()).get('results',[]) if report.exists() else []
+by_scene={r['scene']:r for r in previous+results}
+report.write_text(json.dumps({'platform':'Linux','browser':'Chromium headless','fixture':'fictional in-memory vault only','results':list(by_scene.values())},indent=2)+'\n',encoding='utf-8')
 if not all(r['passed'] for r in results):raise SystemExit(1)

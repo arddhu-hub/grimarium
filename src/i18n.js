@@ -1,6 +1,14 @@
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
 // Portuguese source messages remain stable keys; English is the default UI.
-const pairs=`Escreva um comentário para o detalhe	Write a comment for the detail
+const pairs=`Marcação com nota automática	Mark details with automatic notes
+A marcação cria a nota necessária e usa nomes legíveis.	Marking a detail creates the required note and uses readable names.
+Nota criada ao marcar	A note when you mark a detail
+Adicionar à nota cria a nota automaticamente, inclusive quando o vínculo anterior aponta para um arquivo ausente. A seleção e o comentário são mantidos.	Add to note creates the note automatically, including when an old attachment points to a missing file. The selection and comment are retained.
+Nomes legíveis	Readable names
+O nome da imagem é usado quando legível. Para nomes em hash, o padrão usa Referência de imagem e até duas tags, com numeração para repetidos.	Readable image names become note names. For hash names, the default uses Image reference and up to two tags, with numeric suffixes for duplicates.
+Notas existentes	Existing notes
+Notas existentes são reutilizadas e seus nomes são preservados. Uma nota ausente só pode ser reconstruída com a anotação e as tags ainda disponíveis no catálogo.	Existing notes are reused and their names are preserved. A missing note can only be reconstructed from the annotation and tags still available in the catalog.
+Escreva um comentário para o detalhe	Write a comment for the detail
 Falha ao criar detalhe	Could not create the detail
 A nota foi movida; o detalhe foi preservado em 	The note was moved; the detail was preserved at 
 Adicionar detalhe	Add detail

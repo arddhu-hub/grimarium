@@ -298,13 +298,15 @@ class LibraryView extends TextFileView{
   const data=Creation.board(items,()=>randomUUID().replaceAll('-',''),t);
   const file=await this.app.vault.create(path,JSON.stringify(data,null,2));await this.app.workspace.getLeaf('tab').openFile(file);
  }
- async imageNote(item,open=true){
+ async imageNote(item,open=true,automatic=false){
   const catalogPath=this.file.path;
   let path=this.catalogData.items.find(i=>i.id===item.id)?.attachedNote?.path;
+  if(path&&!this.app.vault.getAbstractFileByPath(path))path=null;
+  if(!path&&automatic){const desired=this.file.path.replace(/\.imagelib$/,'.notes/')+N.noteTitle(item,t)+'.md';const target=await this.plugin.availablePath(desired);await this.plugin.ensureFolder(target.split('/').slice(0,-1).join('/'));path=await this.plugin.noteSync.attach(catalogPath,item.id,target);await this.reloadCatalog();}
   if(!path){
    path=await new Promise(resolve=>{
     const modal=new Modal(this.app);modal.contentEl.createEl('h3',{text:t('Criar nota da imagem')});modal.contentEl.createEl('p',{text:t('Anotação e tags serão sincronizadas. O restante da nota fica livre.')});
-    const name=N.noteName(item.name,t);
+    const name=N.noteTitle(item,t);
     const input=modal.contentEl.createEl('input',{type:'text',attr:{'aria-label':t('Caminho da nova nota')}});input.value=this.file.path.replace(/\.imagelib$/,'.notes/')+name+'.md';
     button(modal.contentEl,t('Criar nota'),async()=>{const desired=input.value.trim();if(!C.safePath(desired)||!desired.toLowerCase().endsWith('.md'))throw Error(t('Use um caminho relativo do vault terminado em .md'));const target=await this.plugin.availablePath(desired);const folder=target.split('/').slice(0,-1).join('/');if(folder)await this.plugin.ensureFolder(folder);const created=await this.plugin.noteSync.attach(catalogPath,item.id,target);resolve(created);modal.close();});
     modal.onClose=()=>resolve(null);modal.open();input.focus();
@@ -335,7 +337,7 @@ class LibraryView extends TextFileView{
   const save=button(modal.contentEl,t('Adicionar à nota'),async()=>{
    if(!start||!end)throw Error(t('Selecione uma área da imagem'));const rect=Creation.cropRect(start,end,bitmap.width,bitmap.height);if(rect.width<3||rect.height<3)throw Error(t('Selecione uma área maior'));if(!comment.value.trim())throw Error(t('Escreva um comentário para o detalhe'));
    save.disabled=true;try{
-    const target=await this.imageNote(item,false);if(!target||closed)return;
+     const target=await this.imageNote(item,false,true);if(!target||closed)return;
     const output=canvas.ownerDocument.createElement('canvas');output.width=rect.width;output.height=rect.height;output.getContext('2d').drawImage(bitmap,rect.x,rect.y,rect.width,rect.height,0,0,rect.width,rect.height);
     const blob=await new Promise(resolve=>output.toBlob(resolve,'image/png'));if(!blob)throw Error(t('Falha ao criar detalhe'));const id=randomUUID(),dir=normalizePath((this.file.parent?.path||'')+'/'+this.file.basename+'.assets');await this.plugin.ensureFolder(dir);const path=dir+'/'+id+'.png';await this.app.vault.createBinary(path,await blob.arrayBuffer());
     const noteFile=this.app.vault.getAbstractFileByPath(target);if(!noteFile)throw Error(t('A nota foi movida; o detalhe foi preservado em ')+path);

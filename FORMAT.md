@@ -43,3 +43,9 @@ An `.imagelib` document with existing attached notes gets an expandable group in
 This is a scoped DOM adapter because the File Explorer has no public child-provider API. Unexpected explorer markup falls back to ordinary files. The grouping adds no physical folder in place of the catalog and does not rename existing user notes. Standard 1.3.0 annotation marker layouts migrate after successful synchronization; custom marker layouts are preserved. Keep the managed annotation heading unique. Level-two headings start other sections, while lower-level headings and fenced code can be used within the annotation.
 
 The interface calls reference selection **Mark detail** / **Marcar detalhe**. Existing `crops` keys and generated PNG paths remain compatible. Pointer capture has a document-level fallback, and the stage keeps its actual displayed pixel mapping without object-fit letterboxing.
+
+## Missing-note recovery in 1.3.2
+
+Saving a marked detail creates its note automatically when no live attachment exists. A stale attachment is relinked to a newly created, uniquely named note; catalog annotation/tags form its new synchronization baseline. Existing notes are reused, and unrelated files are never overwritten. Free Markdown from a deleted note is not reconstructed. New hash-named image references use up to two tags in the fallback filename. Existing Markdown filenames are preserved.
+
+Recovered attachments retain their previous path, synchronization baseline and conflict snapshots under `attachedNote.recoveredFrom`; these are historical metadata, not an active sync conflict.
