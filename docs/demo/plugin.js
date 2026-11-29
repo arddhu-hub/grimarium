@@ -1165,7 +1165,7 @@ module.exports={cropRect,board};
 return module.exports;})();
 const NEWS=(()=>{const module={exports:{}};
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
-module.exports={version:'1.3.4',title:'Estilos do explorador revisados',summary:'Corre\u00e7\u00f5es dos avisos de CSS preservando o agrupamento das notas.',items:[['Estilos expl\u00edcitos', 'Os bot\u00f5es usam propriedades expl\u00edcitas, e classes controlam o agrupamento e a visibilidade das pastas.']],guide:'https://github.com/arddhu-hub/grimarium/blob/main/docs/GUIDE.pt-BR.md',releases:'https://github.com/arddhu-hub/grimarium/releases'};
+module.exports={version:'1.3.5',title:'Estilos do explorador revisados',summary:'Corre\u00e7\u00f5es dos avisos de CSS preservando o agrupamento das notas.',items:[['Estilos expl\u00edcitos', 'Os bot\u00f5es usam propriedades expl\u00edcitas, e classes controlam o agrupamento e a visibilidade das pastas.']],guide:'https://github.com/arddhu-hub/grimarium/blob/main/docs/GUIDE.pt-BR.md',releases:'https://github.com/arddhu-hub/grimarium/releases'};
 
 return module.exports;})();
 const I18N=(()=>{const module={exports:{}};

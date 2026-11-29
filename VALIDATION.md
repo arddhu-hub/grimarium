@@ -41,3 +41,7 @@ Final 1.3.0 check: 47 Node tests pass. All six Ubuntu browser scenes pass, inclu
 ## 1.3.4 follow-up
 
 59 Node tests pass. A new regression checks the distributed CSS and runtime for the removed CSS constructs. Linux Chromium gallery and folder-index scenarios pass, including hiding duplicate entries and restoring visibility for written folder notes. External review results are not inferred from these local checks.
+
+## 1.3.5 follow-up
+
+60 Node tests pass. A stylesheet-wide check found a single duplicate padding in the note button block. The overridden zero-padding declaration was removed; the effective 5px 8px value is retained. No additional browser run was needed for removal of this overridden declaration. External review remains separate.

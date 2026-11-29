@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.5 — 2026-11-28
+
+- Remove duplicate padding without changing effective explorer button spacing.
+- Check every flat stylesheet block for duplicate properties.
+
+
 ## 1.3.4 — 2026-11-28
 
 - Replace blanket CSS resets with explicit properties.

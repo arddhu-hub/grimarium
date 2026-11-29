@@ -1,10 +1,5 @@
-# Grimarium 1.3.4
+# Grimarium 1.3.5
 
-Fix the CSS review findings without disabling note grouping:
+Remove a duplicate padding declaration from image-note explorer buttons. The effective padding remains unchanged, preserving their appearance. A stylesheet-wide duplicate-property regression check joins the existing selector/reset checks. This was the only duplicate declaration found in the stylesheet.
 
-- Replace blanket button resets with explicit CSS properties.
-- Replace relational explorer selectors with plugin-managed classes, including runtime-generated rules for image asset folders.
-- Remove these classes on unload so ordinary vault files and folders remain accessible.
-- Add a regression check covering both distributed CSS and the compiled runtime.
-
-59 Node tests pass. Linux Chromium regression scenarios verify library child grouping, collapse/expand, duplicate hiding, and preservation of written folder notes. Installable assets remain reproducible and attested. Confirmation by the external Obsidian review requires its next scan.
+60 Node tests pass. Confirmation in the external Obsidian review requires its next scan.
