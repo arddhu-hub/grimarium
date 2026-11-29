@@ -16,8 +16,8 @@ class LibraryTree{
   }));if(this.stopped||revision!==this.revision)return;this.files=files;this.emptyFolderNotes=emptyFolderNotes;this.catalogs=new Map(entries.filter(Boolean));for(const doc of this.documents.keys())this.render(doc);
  }
  watch(doc){if(this.documents.has(doc)||!doc.defaultView?.MutationObserver)return;
-  const style=doc.createElement('style');doc.head.appendChild(style);const observer=new doc.defaultView.MutationObserver(()=>this.render(doc));
-  this.documents.set(doc,{style,observer});observer.observe(doc.body,{childList:true,subtree:true});this.render(doc);
+  const observer=new doc.defaultView.MutationObserver(()=>this.render(doc));
+  this.documents.set(doc,{observer});observer.observe(doc.body,{childList:true,subtree:true});this.render(doc);
  }
  render(doc){
   const state=this.documents.get(doc);if(!state||this.stopped)return;
@@ -27,6 +27,7 @@ class LibraryTree{
   for(const title of doc.querySelectorAll('.workspace-leaf-content[data-type="file-explorer"] .nav-file-title[data-path$=".imagelib"]')){
    const path=title.getAttribute('data-path'),notes=this.catalogs.get(path)||[],parent=title.parentElement;
    if(!parent?.classList.contains('nav-file'))continue;live.add(parent);
+   parent.classList.toggle('ail-library-parent',notes.length>0);
    let group=parent.querySelector(':scope > .ail-library-notes'),toggle=title.querySelector('.ail-library-toggle');
    if(!notes.length){group?.remove();toggle?.remove();continue;}
    for(const note of notes)hidden.add(note.path);
@@ -39,13 +40,17 @@ class LibraryTree{
    }
   }
   for(const group of doc.querySelectorAll('.ail-library-notes'))if(!live.has(group.parentElement))group.remove();
-  const rules=[...hidden].map(path=>'.workspace-leaf-content[data-type="file-explorer"] .nav-file:has(> .nav-file-title[data-path='+JSON.stringify(path)+']){display:none}');
+  const hiddenFolders=new Set();
   // Hide an otherwise empty note folder only when every file beneath it is
   // represented in this explorer. Mixed folders remain ordinary vault folders.
   const folders=new Set();for(const path of hidden){const parts=path.split('/');parts.pop();while(parts.length){folders.add(parts.join('/'));parts.pop();}}
-  const files=this.files||[];for(const folder of folders){const contents=files.filter(f=>f.path.startsWith(folder+'/'));if(contents.length&&contents.every(f=>hidden.has(f.path)||this.emptyFolderNotes?.has(f.path)))rules.push('.workspace-leaf-content[data-type="file-explorer"] .nav-folder:has(> .nav-folder-title[data-path='+JSON.stringify(folder)+']){display:none}');}
-  const css=rules.join('\n');if(state.style.textContent!==css)state.style.textContent=css;
+  const files=this.files||[];for(const folder of folders){const contents=files.filter(f=>f.path.startsWith(folder+'/'));if(contents.length&&contents.every(f=>hidden.has(f.path)||this.emptyFolderNotes?.has(f.path)))hiddenFolders.add(folder);}
+  for(const title of doc.querySelectorAll('.workspace-leaf-content[data-type="file-explorer"] .nav-file-title[data-path],.workspace-leaf-content[data-type="file-explorer"] .nav-folder-title[data-path]')){
+   const parent=title.parentElement;if(!parent)continue;
+   parent.classList.toggle('ail-grouped-hidden',(title.classList.contains('nav-folder-title')?hiddenFolders:hidden).has(title.getAttribute('data-path')));
+   if(parent.classList.contains('ail-library-parent')&&!live.has(parent))parent.classList.remove('ail-library-parent');
+  }
  }
- stop(){this.stopped=true;for(const [doc,{style,observer}]of this.documents){observer.disconnect();style.remove();for(const el of doc.querySelectorAll('.ail-library-notes,.ail-library-toggle'))el.remove();}this.documents.clear();}
+ stop(){this.stopped=true;for(const [doc,{observer}]of this.documents){observer.disconnect();for(const el of doc.querySelectorAll('.ail-library-notes,.ail-library-toggle'))el.remove();for(const el of doc.querySelectorAll('.ail-library-parent,.ail-grouped-hidden'))el.classList.remove('ail-library-parent','ail-grouped-hidden');}this.documents.clear();}
 }
 module.exports={children,LibraryTree};

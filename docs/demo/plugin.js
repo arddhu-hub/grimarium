@@ -1110,8 +1110,8 @@ class LibraryTree{
   }));if(this.stopped||revision!==this.revision)return;this.files=files;this.emptyFolderNotes=emptyFolderNotes;this.catalogs=new Map(entries.filter(Boolean));for(const doc of this.documents.keys())this.render(doc);
  }
  watch(doc){if(this.documents.has(doc)||!doc.defaultView?.MutationObserver)return;
-  const style=doc.createElement('style');doc.head.appendChild(style);const observer=new doc.defaultView.MutationObserver(()=>this.render(doc));
-  this.documents.set(doc,{style,observer});observer.observe(doc.body,{childList:true,subtree:true});this.render(doc);
+  const observer=new doc.defaultView.MutationObserver(()=>this.render(doc));
+  this.documents.set(doc,{observer});observer.observe(doc.body,{childList:true,subtree:true});this.render(doc);
  }
  render(doc){
   const state=this.documents.get(doc);if(!state||this.stopped)return;
@@ -1121,6 +1121,7 @@ class LibraryTree{
   for(const title of doc.querySelectorAll('.workspace-leaf-content[data-type="file-explorer"] .nav-file-title[data-path$=".imagelib"]')){
    const path=title.getAttribute('data-path'),notes=this.catalogs.get(path)||[],parent=title.parentElement;
    if(!parent?.classList.contains('nav-file'))continue;live.add(parent);
+   parent.classList.toggle('ail-library-parent',notes.length>0);
    let group=parent.querySelector(':scope > .ail-library-notes'),toggle=title.querySelector('.ail-library-toggle');
    if(!notes.length){group?.remove();toggle?.remove();continue;}
    for(const note of notes)hidden.add(note.path);
@@ -1133,14 +1134,18 @@ class LibraryTree{
    }
   }
   for(const group of doc.querySelectorAll('.ail-library-notes'))if(!live.has(group.parentElement))group.remove();
-  const rules=[...hidden].map(path=>'.workspace-leaf-content[data-type="file-explorer"] .nav-file:has(> .nav-file-title[data-path='+JSON.stringify(path)+']){display:none}');
+  const hiddenFolders=new Set();
   // Hide an otherwise empty note folder only when every file beneath it is
   // represented in this explorer. Mixed folders remain ordinary vault folders.
   const folders=new Set();for(const path of hidden){const parts=path.split('/');parts.pop();while(parts.length){folders.add(parts.join('/'));parts.pop();}}
-  const files=this.files||[];for(const folder of folders){const contents=files.filter(f=>f.path.startsWith(folder+'/'));if(contents.length&&contents.every(f=>hidden.has(f.path)||this.emptyFolderNotes?.has(f.path)))rules.push('.workspace-leaf-content[data-type="file-explorer"] .nav-folder:has(> .nav-folder-title[data-path='+JSON.stringify(folder)+']){display:none}');}
-  const css=rules.join('\n');if(state.style.textContent!==css)state.style.textContent=css;
+  const files=this.files||[];for(const folder of folders){const contents=files.filter(f=>f.path.startsWith(folder+'/'));if(contents.length&&contents.every(f=>hidden.has(f.path)||this.emptyFolderNotes?.has(f.path)))hiddenFolders.add(folder);}
+  for(const title of doc.querySelectorAll('.workspace-leaf-content[data-type="file-explorer"] .nav-file-title[data-path],.workspace-leaf-content[data-type="file-explorer"] .nav-folder-title[data-path]')){
+   const parent=title.parentElement;if(!parent)continue;
+   parent.classList.toggle('ail-grouped-hidden',(title.classList.contains('nav-folder-title')?hiddenFolders:hidden).has(title.getAttribute('data-path')));
+   if(parent.classList.contains('ail-library-parent')&&!live.has(parent))parent.classList.remove('ail-library-parent');
+  }
  }
- stop(){this.stopped=true;for(const [doc,{style,observer}]of this.documents){observer.disconnect();style.remove();for(const el of doc.querySelectorAll('.ail-library-notes,.ail-library-toggle'))el.remove();}this.documents.clear();}
+ stop(){this.stopped=true;for(const [doc,{observer}]of this.documents){observer.disconnect();for(const el of doc.querySelectorAll('.ail-library-notes,.ail-library-toggle'))el.remove();for(const el of doc.querySelectorAll('.ail-library-parent,.ail-grouped-hidden'))el.classList.remove('ail-library-parent','ail-grouped-hidden');}this.documents.clear();}
 }
 module.exports={children,LibraryTree};
 
@@ -1160,13 +1165,17 @@ module.exports={cropRect,board};
 return module.exports;})();
 const NEWS=(()=>{const module={exports:{}};
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
-module.exports={version:'1.3.3',title:'Notas e detalhes no zoom',summary:'Crie notas e marque detalhes diretamente no zoom, sem a pasta duplicada no explorador.',items:[['Ferramentas no zoom', 'Criar ou abrir nota e Marcar detalhe acompanham a imagem exibida no zoom, inclusive ap\u00f3s navegar.'], ['Pasta de notas', 'Uma nota de pasta vazia n\u00e3o faz mais a pasta f\u00edsica aparecer junto do agrupamento. Conte\u00fado escrito \u00e9 preservado e continua vis\u00edvel.']],guide:'https://github.com/arddhu-hub/grimarium/blob/main/docs/GUIDE.pt-BR.md',releases:'https://github.com/arddhu-hub/grimarium/releases'};
+module.exports={version:'1.3.4',title:'Estilos do explorador revisados',summary:'Corre\u00e7\u00f5es dos avisos de CSS preservando o agrupamento das notas.',items:[['Estilos expl\u00edcitos', 'Os bot\u00f5es usam propriedades expl\u00edcitas, e classes controlam o agrupamento e a visibilidade das pastas.']],guide:'https://github.com/arddhu-hub/grimarium/blob/main/docs/GUIDE.pt-BR.md',releases:'https://github.com/arddhu-hub/grimarium/releases'};
 
 return module.exports;})();
 const I18N=(()=>{const module={exports:{}};
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
 // Portuguese source messages remain stable keys; English is the default UI.
-const pairs=`Notas e detalhes no zoom	Notes and details in zoom
+const pairs=`Estilos do explorador revisados	Explorer styles revised
+Corre\u00e7\u00f5es dos avisos de CSS preservando o agrupamento das notas.	CSS warning fixes while retaining image-note grouping.
+Estilos expl\u00edcitos	Explicit styles
+Os bot\u00f5es usam propriedades expl\u00edcitas, e classes controlam o agrupamento e a visibilidade das pastas.	Buttons use explicit properties, and classes control grouping and folder visibility.
+Notas e detalhes no zoom	Notes and details in zoom
 Crie notas e marque detalhes diretamente no zoom, sem a pasta duplicada no explorador.	Create notes and mark details directly from zoom, without a duplicate explorer folder.
 Ferramentas no zoom	Zoom tools
 Criar ou abrir nota e Marcar detalhe acompanham a imagem exibida no zoom, inclusive ap\u00f3s navegar.	Create/open note and Mark detail follow the displayed zoom image, including after navigation.
@@ -1869,7 +1878,7 @@ module.exports=class ImageLibraryPlugin extends Plugin{
   this.libraryTree=new LibraryTree({vault:this.app.vault,workspace:this.app.workspace,notice:message=>new Notice(message)});this.register(()=>this.libraryTree.stop());this.app.workspace.onLayoutReady(()=>this.libraryTree.refresh());for(const event of ['create','modify','delete','rename'])this.registerEvent(this.app.vault.on(event,()=>{clearTimeout(this.treeRefresh);this.treeRefresh=setTimeout(()=>this.libraryTree.refresh().catch(e=>new Notice(e.message)),250);}));this.register(()=>clearTimeout(this.treeRefresh));
    this.dropInterceptor=intercept;this.watchedWindows=new WeakSet();this.watchWindow(window);
   this.registerEvent(this.app.workspace.on('window-open',(...args)=>{for(const arg of args){const win=arg?.win||arg?.doc?.defaultView;if(win)this.watchWindow(win);}}));
-  this.assetStyle=document.createElement('style');document.head.appendChild(this.assetStyle);this.register(()=>this.assetStyle.remove());
+  this.hiddenAssetPaths=new Set();
   this.addCommand({id:'toggle-library-assets',name:t('Mostrar/ocultar pastas de imagens no explorador'),callback:()=>{this.assetsVisible=!this.assetsVisible;this.refreshAssetVisibility();}});
   this.app.workspace.onLayoutReady(()=>{this.refreshAssetVisibility();if(this.loadData&&this.saveData)this.loadData().then(async data=>{const settings=data||{};if(settings.lastNewsVersion!==NEWS.version){new Notice('Grimarium '+NEWS.version+': '+t(NEWS.summary)+t(' Veja Novidades no menu Biblioteca.'));await this.saveData({...settings,lastNewsVersion:NEWS.version});}}).catch(e=>new Notice(e.message));});
   for(const event of ['create','delete','rename'])this.registerEvent(this.app.vault.on(event,()=>this.refreshAssetVisibility()));
@@ -1892,8 +1901,8 @@ module.exports=class ImageLibraryPlugin extends Plugin{
   if(!win||!this.watchedWindows||this.watchedWindows.has(win))return;
   this.watchedWindows.add(win);
   this.registerDomEvent(win,'dragover',this.dropInterceptor,true);this.registerDomEvent(win,'drop',this.dropInterceptor,true);
-  const doc=win.document;if(!doc?.body)return;this.libraryTree?.watch(doc);
-  const decorate=()=>{for(const title of doc.querySelectorAll('.nav-file-title[data-path$=".imagelib"]')){
+  const doc=win.document;if(!doc?.body)return;this.libraryTree?.watch(doc);this.explorerDocuments??=new Set();this.explorerDocuments.add(doc);this.register(()=>{this.explorerDocuments.delete(doc);for(const el of doc.querySelectorAll('.ail-hidden-assets'))el.classList.remove('ail-hidden-assets');});
+  const decorate=()=>{this.applyAssetVisibility(doc);for(const title of doc.querySelectorAll('.nav-file-title[data-path$=".imagelib"]')){
    if(title.querySelector('.ail-file-icon'))continue;
    const icon=doc.createElement('span');icon.className='tree-item-icon ail-file-icon';setIcon(icon,ICON);title.prepend(icon);
   }};
@@ -1944,16 +1953,17 @@ module.exports=class ImageLibraryPlugin extends Plugin{
   }finally{this.restoringOutline=false;}
  }
  refreshAssetVisibility(){
-  if(!this.assetStyle)return;
-  if(this.assetsVisible){this.assetStyle.textContent='';return;}
   const paths=new Set();
   for(const file of this.app.vault.getFiles()){
    if(file.extension==='imagelib')paths.add(file.path.replace(/\.imagelib$/,'.assets'));
    const parts=file.path.split('/');const index=parts.findIndex(p=>p.endsWith('.assets'));
    if(index>=0&&/^[0-9a-f-]{36}(?:\.thumb)?\.(png|jpe?g|gif|webp|bmp)$/i.test(parts.at(-1)))paths.add(parts.slice(0,index+1).join('/'));
   }
-  this.assetStyle.textContent=Array.from(paths).map(path=>'.workspace-leaf-content[data-type="file-explorer"] .nav-folder:has(> .nav-folder-title[data-path='+JSON.stringify(path)+']){display:none}').join('\n');
+  this.hiddenAssetPaths=this.assetsVisible?new Set():paths;for(const doc of this.explorerDocuments||[])this.applyAssetVisibility(doc);
 
+ }
+ applyAssetVisibility(doc){
+  for(const title of doc.querySelectorAll('.workspace-leaf-content[data-type="file-explorer"] .nav-folder-title[data-path]'))title.parentElement?.classList.toggle('ail-hidden-assets',!!this.hiddenAssetPaths?.has(title.getAttribute('data-path')));
  }
  async ensureFolder(path){let at='';for(const part of path.split('/')){if(!part)continue;at=at?at+'/'+part:part;if(!this.app.vault.getAbstractFileByPath(at))await this.app.vault.createFolder(at);}}
  async availablePath(name){let p=name,n=1;while(this.app.vault.getAbstractFileByPath(p))p=name.replace(/(\.[^.]+)$/,' '+n+++'$1');return p;}

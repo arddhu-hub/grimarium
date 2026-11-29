@@ -416,7 +416,7 @@ module.exports=class ImageLibraryPlugin extends Plugin{
   this.libraryTree=new LibraryTree({vault:this.app.vault,workspace:this.app.workspace,notice:message=>new Notice(message)});this.register(()=>this.libraryTree.stop());this.app.workspace.onLayoutReady(()=>this.libraryTree.refresh());for(const event of ['create','modify','delete','rename'])this.registerEvent(this.app.vault.on(event,()=>{clearTimeout(this.treeRefresh);this.treeRefresh=setTimeout(()=>this.libraryTree.refresh().catch(e=>new Notice(e.message)),250);}));this.register(()=>clearTimeout(this.treeRefresh));
    this.dropInterceptor=intercept;this.watchedWindows=new WeakSet();this.watchWindow(window);
   this.registerEvent(this.app.workspace.on('window-open',(...args)=>{for(const arg of args){const win=arg?.win||arg?.doc?.defaultView;if(win)this.watchWindow(win);}}));
-  this.assetStyle=document.createElement('style');document.head.appendChild(this.assetStyle);this.register(()=>this.assetStyle.remove());
+  this.hiddenAssetPaths=new Set();
   this.addCommand({id:'toggle-library-assets',name:t('Mostrar/ocultar pastas de imagens no explorador'),callback:()=>{this.assetsVisible=!this.assetsVisible;this.refreshAssetVisibility();}});
   this.app.workspace.onLayoutReady(()=>{this.refreshAssetVisibility();if(this.loadData&&this.saveData)this.loadData().then(async data=>{const settings=data||{};if(settings.lastNewsVersion!==NEWS.version){new Notice('Grimarium '+NEWS.version+': '+t(NEWS.summary)+t(' Veja Novidades no menu Biblioteca.'));await this.saveData({...settings,lastNewsVersion:NEWS.version});}}).catch(e=>new Notice(e.message));});
   for(const event of ['create','delete','rename'])this.registerEvent(this.app.vault.on(event,()=>this.refreshAssetVisibility()));
@@ -439,8 +439,8 @@ module.exports=class ImageLibraryPlugin extends Plugin{
   if(!win||!this.watchedWindows||this.watchedWindows.has(win))return;
   this.watchedWindows.add(win);
   this.registerDomEvent(win,'dragover',this.dropInterceptor,true);this.registerDomEvent(win,'drop',this.dropInterceptor,true);
-  const doc=win.document;if(!doc?.body)return;this.libraryTree?.watch(doc);
-  const decorate=()=>{for(const title of doc.querySelectorAll('.nav-file-title[data-path$=".imagelib"]')){
+  const doc=win.document;if(!doc?.body)return;this.libraryTree?.watch(doc);this.explorerDocuments??=new Set();this.explorerDocuments.add(doc);this.register(()=>{this.explorerDocuments.delete(doc);for(const el of doc.querySelectorAll('.ail-hidden-assets'))el.classList.remove('ail-hidden-assets');});
+  const decorate=()=>{this.applyAssetVisibility(doc);for(const title of doc.querySelectorAll('.nav-file-title[data-path$=".imagelib"]')){
    if(title.querySelector('.ail-file-icon'))continue;
    const icon=doc.createElement('span');icon.className='tree-item-icon ail-file-icon';setIcon(icon,ICON);title.prepend(icon);
   }};
@@ -491,16 +491,17 @@ module.exports=class ImageLibraryPlugin extends Plugin{
   }finally{this.restoringOutline=false;}
  }
  refreshAssetVisibility(){
-  if(!this.assetStyle)return;
-  if(this.assetsVisible){this.assetStyle.textContent='';return;}
   const paths=new Set();
   for(const file of this.app.vault.getFiles()){
    if(file.extension==='imagelib')paths.add(file.path.replace(/\.imagelib$/,'.assets'));
    const parts=file.path.split('/');const index=parts.findIndex(p=>p.endsWith('.assets'));
    if(index>=0&&/^[0-9a-f-]{36}(?:\.thumb)?\.(png|jpe?g|gif|webp|bmp)$/i.test(parts.at(-1)))paths.add(parts.slice(0,index+1).join('/'));
   }
-  this.assetStyle.textContent=Array.from(paths).map(path=>'.workspace-leaf-content[data-type="file-explorer"] .nav-folder:has(> .nav-folder-title[data-path='+JSON.stringify(path)+']){display:none}').join('\n');
+  this.hiddenAssetPaths=this.assetsVisible?new Set():paths;for(const doc of this.explorerDocuments||[])this.applyAssetVisibility(doc);
 
+ }
+ applyAssetVisibility(doc){
+  for(const title of doc.querySelectorAll('.workspace-leaf-content[data-type="file-explorer"] .nav-folder-title[data-path]'))title.parentElement?.classList.toggle('ail-hidden-assets',!!this.hiddenAssetPaths?.has(title.getAttribute('data-path')));
  }
  async ensureFolder(path){let at='';for(const part of path.split('/')){if(!part)continue;at=at?at+'/'+part:part;if(!this.app.vault.getAbstractFileByPath(at))await this.app.vault.createFolder(at);}}
  async availablePath(name){let p=name,n=1;while(this.app.vault.getAbstractFileByPath(p))p=name.replace(/(\.[^.]+)$/,' '+n+++'$1');return p;}

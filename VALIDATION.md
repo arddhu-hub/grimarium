@@ -37,3 +37,7 @@ Final 1.3.0 check: 47 Node tests pass. All six Ubuntu browser scenes pass, inclu
 
 58 Node tests pass. Zoom actions are tested after image navigation. The isolated Linux `folder-index` scenario reproduces a catalog notes folder with an empty same-named folder note, verifies that the redundant folder is hidden, then writes text in that note and verifies that the folder remains accessible. No native Windows UI was controlled; no user files were deleted.
 
+
+## 1.3.4 follow-up
+
+59 Node tests pass. A new regression checks the distributed CSS and runtime for the removed CSS constructs. Linux Chromium gallery and folder-index scenarios pass, including hiding duplicate entries and restoring visibility for written folder notes. External review results are not inferred from these local checks.

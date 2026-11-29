@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.4 — 2026-11-28
+
+- Replace blanket CSS resets with explicit properties.
+- Use explorer classes instead of relational selectors in static and runtime styles.
+- Add distributed-style regression coverage and retain grouping/unload behavior.
+
+
 ## 1.3.3 — 2026-11-28
 
 - Add create/open-note and mark-detail tools to zoom, following the displayed image.

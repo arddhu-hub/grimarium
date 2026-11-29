@@ -1,6 +1,10 @@
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
 // Portuguese source messages remain stable keys; English is the default UI.
-const pairs=`Notas e detalhes no zoom	Notes and details in zoom
+const pairs=`Estilos do explorador revisados	Explorer styles revised
+Correções dos avisos de CSS preservando o agrupamento das notas.	CSS warning fixes while retaining image-note grouping.
+Estilos explícitos	Explicit styles
+Os botões usam propriedades explícitas, e classes controlam o agrupamento e a visibilidade das pastas.	Buttons use explicit properties, and classes control grouping and folder visibility.
+Notas e detalhes no zoom	Notes and details in zoom
 Crie notas e marque detalhes diretamente no zoom, sem a pasta duplicada no explorador.	Create notes and mark details directly from zoom, without a duplicate explorer folder.
 Ferramentas no zoom	Zoom tools
 Criar ou abrir nota e Marcar detalhe acompanham a imagem exibida no zoom, inclusive após navegar.	Create/open note and Mark detail follow the displayed zoom image, including after navigation.

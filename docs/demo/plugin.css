@@ -27,14 +27,16 @@
 .ail-trash-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;background:var(--background-secondary);font-size:12px}.ail-trash-banner button{font-size:11px;height:25px}
 .ail-sync-warning{color:var(--text-warning);font-size:12px;line-height:1.5}.ail-conflict-side{padding:10px;border:1px solid var(--background-modifier-border);border-radius:6px;margin:10px 0}.ail-conflict-side pre{white-space:pre-wrap;max-height:170px;overflow:auto}.modal.ail-crop-modal{width:960px;max-width:94vw}.ail-crop-stage{display:block;max-width:100%;max-height:56vh;object-fit:contain;cursor:crosshair;touch-action:none;margin:12px auto;background:var(--background-secondary);border:1px solid var(--background-modifier-border)}.ail-crop-modal textarea{display:block;width:100%;min-height:65px;margin:10px 0}.ail-crop-modal p{font-size:13px;color:var(--text-muted)}
 /* Catalog documents expand into their attached notes; real files are preserved. */
-.workspace-leaf-content[data-type="file-explorer"] .nav-file:has(> .ail-library-notes){display:block}
-.workspace-leaf-content[data-type="file-explorer"] .ail-library-toggle{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:16px;flex:none;color:var(--text-muted);border-radius:3px}
+.workspace-leaf-content[data-type="file-explorer"] .nav-file.ail-library-parent{display:block}
+.workspace-leaf-content[data-type="file-explorer"] .ail-library-toggle{appearance:none;border:0;background:transparent;box-shadow:none;margin:0;padding:0;min-height:0;height:auto;font:inherit;line-height:inherit;text-align:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:16px;flex:none;color:var(--text-muted);border-radius:3px}
 .workspace-leaf-content[data-type="file-explorer"] .ail-library-toggle:focus-visible{outline:2px solid var(--interactive-accent)}
 .workspace-leaf-content[data-type="file-explorer"] .ail-library-notes{margin-left:18px;padding-left:8px;border-left:1px solid var(--background-modifier-border)}
 .workspace-leaf-content[data-type="file-explorer"] .ail-library-notes[hidden]{display:none}
-.workspace-leaf-content[data-type="file-explorer"] .ail-library-note{all:unset;box-sizing:border-box;display:block;width:100%;padding:5px 8px;border-radius:var(--radius-s);font-size:var(--nav-item-size);color:var(--nav-item-color);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.workspace-leaf-content[data-type="file-explorer"] .ail-library-note{appearance:none;border:0;background:transparent;box-shadow:none;margin:0;padding:0;min-height:0;height:auto;font:inherit;line-height:inherit;text-align:inherit;box-sizing:border-box;display:block;width:100%;padding:5px 8px;border-radius:var(--radius-s);font-size:var(--nav-item-size);color:var(--nav-item-color);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .workspace-leaf-content[data-type="file-explorer"] .ail-library-note:hover{background:var(--nav-item-background-hover);color:var(--nav-item-color-hover)}
 .workspace-leaf-content[data-type="file-explorer"] .ail-library-note:focus-visible{outline:2px solid var(--interactive-accent)}
 .modal.ail-crop-modal .ail-crop-stage{height:auto;max-height:none;object-fit:fill;user-select:none;touch-action:none}
 .ail-lightbox .ail-zoom-tools{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0}
 .ail-lightbox .ail-zoom-tools button{font-size:var(--font-ui-small);padding:4px 12px;white-space:nowrap}
+
+.workspace-leaf-content[data-type="file-explorer"] .ail-grouped-hidden,.workspace-leaf-content[data-type="file-explorer"] .nav-folder.ail-hidden-assets{display:none}
