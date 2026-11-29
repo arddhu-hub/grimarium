@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.3 — 2026-11-28
+
+- Add create/open-note and mark-detail tools to zoom, following the displayed image.
+- Hide redundant note folders despite empty companion folder-note files; preserve written notes.
+
+
 ## 1.3.2 — 2026-11-28
 
 - Automatically create a note when saving a marked detail, including recovery from a missing attached note.

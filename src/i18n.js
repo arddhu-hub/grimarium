@@ -1,6 +1,12 @@
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
 // Portuguese source messages remain stable keys; English is the default UI.
-const pairs=`Marcação com nota automática	Mark details with automatic notes
+const pairs=`Notas e detalhes no zoom	Notes and details in zoom
+Crie notas e marque detalhes diretamente no zoom, sem a pasta duplicada no explorador.	Create notes and mark details directly from zoom, without a duplicate explorer folder.
+Ferramentas no zoom	Zoom tools
+Criar ou abrir nota e Marcar detalhe acompanham a imagem exibida no zoom, inclusive após navegar.	Create/open note and Mark detail follow the displayed zoom image, including after navigation.
+Pasta de notas	Note folder
+Uma nota de pasta vazia não faz mais a pasta física aparecer junto do agrupamento. Conteúdo escrito é preservado e continua visível.	An empty folder note no longer makes the physical folder appear beside the library group. Written content is preserved and remains visible.
+Marcação com nota automática	Mark details with automatic notes
 A marcação cria a nota necessária e usa nomes legíveis.	Marking a detail creates the required note and uses readable names.
 Nota criada ao marcar	A note when you mark a detail
 Adicionar à nota cria a nota automaticamente, inclusive quando o vínculo anterior aponta para um arquivo ausente. A seleção e o comentário são mantidos.	Add to note creates the note automatically, including when an old attachment points to a missing file. The selection and comment are retained.

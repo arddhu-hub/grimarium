@@ -33,3 +33,7 @@ Final 1.3.0 check: 47 Node tests pass. All six Ubuntu browser scenes pass, inclu
 ## 1.3.2 follow-up
 
 57 Node tests pass. The `detail-missing` Linux Chromium scenario deletes the synthetic attached note, performs an actual mouse selection, and verifies a fresh note, PNG detail and persisted attachment path. Existing Markdown reuse and tag-derived hash fallback titles have regression coverage. No native app UI was controlled.
+## 1.3.3 follow-up
+
+58 Node tests pass. Zoom actions are tested after image navigation. The isolated Linux `folder-index` scenario reproduces a catalog notes folder with an empty same-named folder note, verifies that the redundant folder is hidden, then writes text in that note and verifies that the folder remains accessible. No native Windows UI was controlled; no user files were deleted.
+

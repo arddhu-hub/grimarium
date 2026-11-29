@@ -36,3 +36,5 @@
 .workspace-leaf-content[data-type="file-explorer"] .ail-library-note:hover{background:var(--nav-item-background-hover);color:var(--nav-item-color-hover)}
 .workspace-leaf-content[data-type="file-explorer"] .ail-library-note:focus-visible{outline:2px solid var(--interactive-accent)}
 .modal.ail-crop-modal .ail-crop-stage{height:auto;max-height:none;object-fit:fill;user-select:none;touch-action:none}
+.ail-lightbox .ail-zoom-tools{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.ail-lightbox .ail-zoom-tools button{font-size:var(--font-ui-small);padding:4px 12px;white-space:nowrap}

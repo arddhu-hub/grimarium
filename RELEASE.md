@@ -1,7 +1,5 @@
-# Grimarium 1.3.2
+# Grimarium 1.3.3
 
-**Mark detail** now creates the image note automatically if needed, without interrupting the selected area or comment. A stale attachment pointing at a missing note is also handled: a fresh note is created and linked using the annotation and tags still stored in the catalog. Missing free-form Markdown content cannot be recovered from the catalog.
-
-New notes use the readable image name. For raw hash names, the fallback combines “Image reference” with up to two image tags; duplicate names receive numeric suffixes. Existing notes are reused and never overwritten. Existing note filenames are not renamed by this patch.
-
-Validated with 57 Node tests including missing-note recreation, attachment reuse and tag-based filenames, plus the isolated Linux browser detail-selection flow.
+- The zoom viewer now offers **Create/Open note** and **Mark detail**. Both act on the currently displayed image, including after navigating between images. Creating a note uses the automatic note workflow.
+- Hide the redundant physical note folder when its only extra file is an empty, same-named folder note. This handles folder-note plugins without deleting any files. Written folder notes and unrelated content keep their folder visible.
+- 58 Node tests cover empty versus written folder notes and zoom action targets after navigation. Existing catalog paths, image files and Markdown are preserved.

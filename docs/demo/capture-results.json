@@ -42,6 +42,11 @@
       "scene": "detail-missing",
       "passed": true,
       "bytes": 188894
+    },
+    {
+      "scene": "folder-index",
+      "passed": true,
+      "bytes": 188306
     }
   ]
 }

@@ -9,9 +9,11 @@ function children(doc,vault){
 class LibraryTree{
  constructor({vault,workspace,notice}){Object.assign(this,{vault,workspace,notice});this.catalogs=new Map();this.documents=new Map();this.open=new Set();this.stopped=false;this.revision=0;}
  async refresh(){
-  const revision=++this.revision,files=this.vault.getFiles(),entries=await Promise.all(files.filter(f=>f.extension==='imagelib').map(async f=>{
+  const revision=++this.revision,files=this.vault.getFiles(),emptyFolderNotes=new Set(),entries=await Promise.all(files.filter(f=>f.extension==='imagelib').map(async f=>{
+   const folder=f.path.replace(/\.imagelib$/,'.notes'),index=folder+'/'+folder.split('/').pop()+'.md',indexFile=this.vault.getAbstractFileByPath(index);
+   if(indexFile)try{if(!(await this.vault.read(indexFile)).trim())emptyFolderNotes.add(index);}catch{}
    try{const data=JSON.parse(await this.vault.read(f));return data.type==='arddhu-image-library'?[f.path,children(data,this.vault)]:null;}catch{return null;}
-  }));if(this.stopped||revision!==this.revision)return;this.files=files;this.catalogs=new Map(entries.filter(Boolean));for(const doc of this.documents.keys())this.render(doc);
+  }));if(this.stopped||revision!==this.revision)return;this.files=files;this.emptyFolderNotes=emptyFolderNotes;this.catalogs=new Map(entries.filter(Boolean));for(const doc of this.documents.keys())this.render(doc);
  }
  watch(doc){if(this.documents.has(doc)||!doc.defaultView?.MutationObserver)return;
   const style=doc.createElement('style');doc.head.appendChild(style);const observer=new doc.defaultView.MutationObserver(()=>this.render(doc));
@@ -41,7 +43,7 @@ class LibraryTree{
   // Hide an otherwise empty note folder only when every file beneath it is
   // represented in this explorer. Mixed folders remain ordinary vault folders.
   const folders=new Set();for(const path of hidden){const parts=path.split('/');parts.pop();while(parts.length){folders.add(parts.join('/'));parts.pop();}}
-  const files=this.files||[];for(const folder of folders){const contents=files.filter(f=>f.path.startsWith(folder+'/'));if(contents.length&&contents.every(f=>hidden.has(f.path)))rules.push('.workspace-leaf-content[data-type="file-explorer"] .nav-folder:has(> .nav-folder-title[data-path='+JSON.stringify(folder)+']){display:none}');}
+  const files=this.files||[];for(const folder of folders){const contents=files.filter(f=>f.path.startsWith(folder+'/'));if(contents.length&&contents.every(f=>hidden.has(f.path)||this.emptyFolderNotes?.has(f.path)))rules.push('.workspace-leaf-content[data-type="file-explorer"] .nav-folder:has(> .nav-folder-title[data-path='+JSON.stringify(folder)+']){display:none}');}
   const css=rules.join('\n');if(state.style.textContent!==css)state.style.textContent=css;
  }
  stop(){this.stopped=true;for(const [doc,{style,observer}]of this.documents){observer.disconnect();style.remove();for(const el of doc.querySelectorAll('.ail-library-notes,.ail-library-toggle'))el.remove();}this.documents.clear();}

@@ -1103,9 +1103,11 @@ function children(doc,vault){
 class LibraryTree{
  constructor({vault,workspace,notice}){Object.assign(this,{vault,workspace,notice});this.catalogs=new Map();this.documents=new Map();this.open=new Set();this.stopped=false;this.revision=0;}
  async refresh(){
-  const revision=++this.revision,files=this.vault.getFiles(),entries=await Promise.all(files.filter(f=>f.extension==='imagelib').map(async f=>{
+  const revision=++this.revision,files=this.vault.getFiles(),emptyFolderNotes=new Set(),entries=await Promise.all(files.filter(f=>f.extension==='imagelib').map(async f=>{
+   const folder=f.path.replace(/\.imagelib$/,'.notes'),index=folder+'/'+folder.split('/').pop()+'.md',indexFile=this.vault.getAbstractFileByPath(index);
+   if(indexFile)try{if(!(await this.vault.read(indexFile)).trim())emptyFolderNotes.add(index);}catch{}
    try{const data=JSON.parse(await this.vault.read(f));return data.type==='arddhu-image-library'?[f.path,children(data,this.vault)]:null;}catch{return null;}
-  }));if(this.stopped||revision!==this.revision)return;this.files=files;this.catalogs=new Map(entries.filter(Boolean));for(const doc of this.documents.keys())this.render(doc);
+  }));if(this.stopped||revision!==this.revision)return;this.files=files;this.emptyFolderNotes=emptyFolderNotes;this.catalogs=new Map(entries.filter(Boolean));for(const doc of this.documents.keys())this.render(doc);
  }
  watch(doc){if(this.documents.has(doc)||!doc.defaultView?.MutationObserver)return;
   const style=doc.createElement('style');doc.head.appendChild(style);const observer=new doc.defaultView.MutationObserver(()=>this.render(doc));
@@ -1135,7 +1137,7 @@ class LibraryTree{
   // Hide an otherwise empty note folder only when every file beneath it is
   // represented in this explorer. Mixed folders remain ordinary vault folders.
   const folders=new Set();for(const path of hidden){const parts=path.split('/');parts.pop();while(parts.length){folders.add(parts.join('/'));parts.pop();}}
-  const files=this.files||[];for(const folder of folders){const contents=files.filter(f=>f.path.startsWith(folder+'/'));if(contents.length&&contents.every(f=>hidden.has(f.path)))rules.push('.workspace-leaf-content[data-type="file-explorer"] .nav-folder:has(> .nav-folder-title[data-path='+JSON.stringify(folder)+']){display:none}');}
+  const files=this.files||[];for(const folder of folders){const contents=files.filter(f=>f.path.startsWith(folder+'/'));if(contents.length&&contents.every(f=>hidden.has(f.path)||this.emptyFolderNotes?.has(f.path)))rules.push('.workspace-leaf-content[data-type="file-explorer"] .nav-folder:has(> .nav-folder-title[data-path='+JSON.stringify(folder)+']){display:none}');}
   const css=rules.join('\n');if(state.style.textContent!==css)state.style.textContent=css;
  }
  stop(){this.stopped=true;for(const [doc,{style,observer}]of this.documents){observer.disconnect();style.remove();for(const el of doc.querySelectorAll('.ail-library-notes,.ail-library-toggle'))el.remove();}this.documents.clear();}
@@ -1158,13 +1160,19 @@ module.exports={cropRect,board};
 return module.exports;})();
 const NEWS=(()=>{const module={exports:{}};
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
-module.exports={version:'1.3.2',title:'Marca\u00e7\u00e3o com nota autom\u00e1tica',summary:'A marca\u00e7\u00e3o cria a nota necess\u00e1ria e usa nomes leg\u00edveis.',items:[['Nota criada ao marcar', 'Adicionar \u00e0 nota cria a nota automaticamente, inclusive quando o v\u00ednculo anterior aponta para um arquivo ausente. A sele\u00e7\u00e3o e o coment\u00e1rio s\u00e3o mantidos.'], ['Nomes leg\u00edveis', 'O nome da imagem \u00e9 usado quando leg\u00edvel. Para nomes em hash, o padr\u00e3o usa Refer\u00eancia de imagem e at\u00e9 duas tags, com numera\u00e7\u00e3o para repetidos.'], ['Notas existentes', 'Notas existentes s\u00e3o reutilizadas e seus nomes s\u00e3o preservados. Uma nota ausente s\u00f3 pode ser reconstru\u00edda com a anota\u00e7\u00e3o e as tags ainda dispon\u00edveis no cat\u00e1logo.']],guide:'https://github.com/arddhu-hub/grimarium/blob/main/docs/GUIDE.pt-BR.md',releases:'https://github.com/arddhu-hub/grimarium/releases'};
+module.exports={version:'1.3.3',title:'Notas e detalhes no zoom',summary:'Crie notas e marque detalhes diretamente no zoom, sem a pasta duplicada no explorador.',items:[['Ferramentas no zoom', 'Criar ou abrir nota e Marcar detalhe acompanham a imagem exibida no zoom, inclusive ap\u00f3s navegar.'], ['Pasta de notas', 'Uma nota de pasta vazia n\u00e3o faz mais a pasta f\u00edsica aparecer junto do agrupamento. Conte\u00fado escrito \u00e9 preservado e continua vis\u00edvel.']],guide:'https://github.com/arddhu-hub/grimarium/blob/main/docs/GUIDE.pt-BR.md',releases:'https://github.com/arddhu-hub/grimarium/releases'};
 
 return module.exports;})();
 const I18N=(()=>{const module={exports:{}};
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
 // Portuguese source messages remain stable keys; English is the default UI.
-const pairs=`Marca\u00e7\u00e3o com nota autom\u00e1tica	Mark details with automatic notes
+const pairs=`Notas e detalhes no zoom	Notes and details in zoom
+Crie notas e marque detalhes diretamente no zoom, sem a pasta duplicada no explorador.	Create notes and mark details directly from zoom, without a duplicate explorer folder.
+Ferramentas no zoom	Zoom tools
+Criar ou abrir nota e Marcar detalhe acompanham a imagem exibida no zoom, inclusive ap\u00f3s navegar.	Create/open note and Mark detail follow the displayed zoom image, including after navigation.
+Pasta de notas	Note folder
+Uma nota de pasta vazia n\u00e3o faz mais a pasta f\u00edsica aparecer junto do agrupamento. Conte\u00fado escrito \u00e9 preservado e continua vis\u00edvel.	An empty folder note no longer makes the physical folder appear beside the library group. Written content is preserved and remains visible.
+Marca\u00e7\u00e3o com nota autom\u00e1tica	Mark details with automatic notes
 A marca\u00e7\u00e3o cria a nota necess\u00e1ria e usa nomes leg\u00edveis.	Marking a detail creates the required note and uses readable names.
 Nota criada ao marcar	A note when you mark a detail
 Adicionar \u00e0 nota cria a nota automaticamente, inclusive quando o v\u00ednculo anterior aponta para um arquivo ausente. A sele\u00e7\u00e3o e o coment\u00e1rio s\u00e3o mantidos.	Add to note creates the note automatically, including when an old attachment points to a missing file. The selection and comment are retained.
@@ -1809,8 +1817,9 @@ class LibraryView extends TextFileView{
   const modal=new Modal(this.app);modal.modalEl.addClass('ail-lightbox');
   const viewport=modal.contentEl.createDiv('ail-zoom-viewport');
   const img=viewport.createEl('img',{attr:{src:this.resource(item.file),alt:item.name,draggable:'false'}});
-  let scale=1,x=0,y=0,drag=null;const items=this.visibleItems();let index=items.findIndex(i=>i.id===item.id);const caption=modal.contentEl.createDiv({cls:'ail-lightbox-caption',text:item.name});
-  const navigate=offset=>{if(!items.length)return;index=(index+offset+items.length)%items.length;item=items[index];img.src=this.resource(item.file);img.alt=item.name;caption.textContent=item.name+' \u00b7 '+(index+1)+'/'+items.length;scale=1;x=0;y=0;drag=null;paint();};
+  let scale=1,x=0,y=0,drag=null,noteButton;const items=this.visibleItems();let index=items.findIndex(i=>i.id===item.id);const caption=modal.contentEl.createDiv({cls:'ail-lightbox-caption',text:item.name});
+  const noteLabel=()=>item.attachedNote&&this.app.vault.getAbstractFileByPath(item.attachedNote.path)?t('Abrir nota'):t('Criar nota');
+  const navigate=offset=>{if(!items.length)return;index=(index+offset+items.length)%items.length;item=items[index];img.src=this.resource(item.file);img.alt=item.name;caption.textContent=item.name+' \u00b7 '+(index+1)+'/'+items.length;if(noteButton)noteButton.textContent=noteLabel();scale=1;x=0;y=0;drag=null;paint();};
   const paint=()=>{img.style.transform=`translate(${x}px,${y}px) scale(${scale})`;viewport.style.cursor=drag?'grabbing':scale>1?'grab':'zoom-in';};
   viewport.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();const rect=viewport.getBoundingClientRect();const px=e.clientX-rect.left-rect.width/2,py=e.clientY-rect.top-rect.height/2;const next=Math.max(1,Math.min(12,scale*Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*0.002)));const ratio=next/scale;x=px-(px-x)*ratio;y=py-(py-y)*ratio;scale=next;if(scale===1){x=0;y=0;}paint();},{passive:false});
   viewport.onpointerdown=e=>{if(e.button!==0||scale===1)return;e.preventDefault();drag={id:e.pointerId,x:e.clientX,y:e.clientY};viewport.setPointerCapture(e.pointerId);paint();};
@@ -1818,6 +1827,7 @@ class LibraryView extends TextFileView{
   const endDrag=()=>{drag=null;paint();};viewport.onpointerup=endDrag;viewport.onpointercancel=endDrag;viewport.onlostpointercapture=endDrag;
   viewport.ondblclick=()=>{scale=1;x=0;y=0;paint();};paint();
   modal.contentEl.createDiv({cls:'ail-zoom-help',text:t('Role para ampliar/reduzir \u00b7 Arraste para mover \u00b7 Duplo clique para ajustar')});
+  const tools=modal.contentEl.createDiv('ail-zoom-tools');noteButton=button(tools,noteLabel(),()=>{modal.close();return this.imageNote(item,true,true);});button(tools,t('Marcar detalhe'),()=>{modal.close();return this.cropImage(item);});
   const navigation=modal.contentEl.createDiv('ail-zoom-navigation');button(navigation,t('\u2190 Anterior'),()=>navigate(-1));button(navigation,t('Pr\u00f3xima \u2192'),()=>navigate(1));modal.scope.register([], 'ArrowLeft',()=>{navigate(-1);return false;});modal.scope.register([], 'ArrowRight',()=>{navigate(1);return false;});modal.open();
  }
  async extractPalette(item){
