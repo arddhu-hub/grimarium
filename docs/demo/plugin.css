@@ -41,8 +41,7 @@
 
 .workspace-leaf-content[data-type="file-explorer"] .ail-grouped-hidden,.workspace-leaf-content[data-type="file-explorer"] .nav-folder.ail-hidden-assets{display:none}
 .ail .ail-card{position:relative}
-.ail .ail-card-check{position:absolute;top:7px;right:7px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;border:1px solid var(--text-muted);border-radius:4px;background:var(--background-primary);color:var(--text-on-accent);font-size:14px;line-height:1;opacity:0}
-.ail[data-select-mode="true"] .ail-card-check,.ail .ail-card.is-selected .ail-card-check,.ail .ail-card:hover .ail-card-check,.ail .ail-card:focus-visible .ail-card-check{opacity:1}
+.ail .ail-card-check{position:absolute;top:7px;right:7px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;border:1px solid var(--text-muted);border-radius:4px;background:var(--background-primary);color:var(--text-on-accent);font-size:14px;line-height:1}
 .ail .ail-card.is-selected .ail-card-check{background:var(--interactive-accent);border-color:var(--interactive-accent)}
 .ail .ail-batch-tags{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0}
 .ail .ail-batch-tags input{width:210px;max-width:100%;height:27px;font-size:var(--font-ui-small)}

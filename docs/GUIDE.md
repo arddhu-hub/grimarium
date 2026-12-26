@@ -32,7 +32,7 @@ Choose **Mark detail**, drag a rectangle, enter a comment and select **Add to no
 
 ## Native Canvas boards
 
-Use **Select** and click the images, or use Ctrl/Cmd-click and Shift-click, then **Board**. The generated native `.canvas` uses up to three references per row: image, text card with annotation/tags/source and a file node for the attached note, if any. **Create Canvas** does the same for one image.
+Click the images to select them, or use Shift-click for a range, then **Board**. The generated native `.canvas` uses up to three references per row: image, text card with annotation/tags/source and a file node for the attached note, if any. **Create Canvas** does the same for one image.
 
 ![Fictional Canvas board](images/canvas.png)
 
@@ -40,7 +40,7 @@ Edit/rearrange the Canvas freely. Text cards are snapshots at creation time, not
 
 ## Existing workflows
 
-- Click the inspector preview or double-click a card outside selection mode to zoom; wheel zooms, drag pans, arrows/previous/next navigate the visible order, Escape closes. Create/Open note and Mark detail are available in zoom. Right-click the zoomed image and choose **Copy image** to copy its pixels, including after navigating.
+- Click the inspector preview or double-click a card to zoom; wheel zooms, drag pans, arrows/previous/next navigate the visible order, Escape closes. Create/Open note and Mark detail are available in zoom. Right-click the zoomed image and choose **Copy image** to copy its pixels, including after navigating.
 - Right-click offers image and selection actions. Batch tags/removal, record transfer, export and trash are supported.
 - Insert copies a native image embed; Copy Image copies visual content; Copy Source prefers the page/pin URL; Reveal opens the system explorer at the image.
 - Versions and rotations retain originals. Existing embeds keep the particular image path originally inserted.
@@ -58,9 +58,9 @@ Attached image notes appear as expandable children of their library in the File 
 
 ## Select images and apply tags together
 
-1. Click **Select** in the toolbar.
-2. Click each image you want; click again to remove it. Check indicators show the selection in Mosaic, Grid and List. Ctrl/Cmd-click and Shift-click still work.
+1. Click an image to select it.
+2. Click more images to add them; click again to remove an image. Check indicators show the selection in Mosaic, Grid and List. Ctrl/Cmd-click and Shift-click still work.
 3. Type a tag in the selection bar. Existing tags are suggested; commas separate multiple tags.
 4. Press **Apply tags** or Enter. Tags are added to all selected references without replacing their existing tags, and any attached Markdown notes synchronize.
 
-**Select results** selects only the current search results. **Clear selection** removes the selection. **Done selecting** returns ordinary click behavior. One **Undo** reverses the batch tag operation. A tag does not create a Markdown note for an image that has no attached note.
+**Select results** selects only the current search results. **Clear selection** removes the selection. Double-click opens zoom and retains the opened image in the selection. One **Undo** reverses the batch tag operation. A tag does not create a Markdown note for an image that has no attached note.

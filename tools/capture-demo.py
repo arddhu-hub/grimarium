@@ -31,6 +31,38 @@ with tempfile.TemporaryDirectory(prefix='grimarium-demo-') as profile:
    while not client.evaluate('window.demoReady===true || document.documentElement.dataset.tests===\"failed\"'):
     if time.monotonic()>deadline:raise RuntimeError('Demo readiness timeout: '+scene)
     time.sleep(.1)
+   if scene=='batch-native':
+    def click(selector,count=1):
+     point=client.evaluate("(()=>{const el=document.querySelector("+json.dumps(selector)+");el.scrollIntoView({block:'nearest'});const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()")
+     client.call('Input.dispatchMouseEvent',{'type':'mouseMoved',**point})
+     client.call('Input.dispatchMouseEvent',{'type':'mousePressed','button':'left','clickCount':count,**point})
+     client.call('Input.dispatchMouseEvent',{'type':'mouseReleased','button':'left','clickCount':count,**point})
+    def check(expression,message):
+     deadline=time.monotonic()+15
+     while not client.evaluate(expression):
+      if time.monotonic()>deadline:raise RuntimeError(message)
+      time.sleep(.1)
+    for mode in ['grid','mosaic','list']:
+     client.evaluate("demoView.clearSelection();demoView.catalogData.display.viewMode="+json.dumps(mode)+";demoView.renderGrid()")
+     click('[data-item-id="demo-image-0"]');click('[data-item-id="demo-image-1"]')
+     check('demoView.selectedIds.size===2','Real clicks did not select two references in '+mode)
+     client.evaluate("window.nativeFirst=document.querySelector('[data-item-id=\"demo-image-0\"]')")
+     click('[data-item-id="demo-image-1"]');click('[data-item-id="demo-image-0"]')
+     check('demoView.selectedIds.size===0&&nativeFirst.isConnected','Deselecting the last card replaced the clicked element in '+mode)
+     click('[data-item-id="demo-image-0"]');click('[data-item-id="demo-image-1"]')
+     click('.ail-batch-tags input');client.call('Input.insertText',{'text':'native-'+mode})
+     if mode=='list':
+      client.call('Input.dispatchKeyEvent',{'type':'keyDown','key':'Enter','code':'Enter','windowsVirtualKeyCode':13})
+      client.call('Input.dispatchKeyEvent',{'type':'keyUp','key':'Enter','code':'Enter','windowsVirtualKeyCode':13})
+     else:click('.ail-batch-tags button')
+     check("demoApp.vault.read(demoView.file).then(raw=>{const d=JSON.parse(raw);return d.items.slice(0,2).every(i=>i.tags.includes("+json.dumps('native-'+mode)+"))&&!d.items[2].tags.includes("+json.dumps('native-'+mode)+")})",'Native click/Enter did not persist selected-only tags in '+mode)
+     check("demoApp.vault.read(demoApp.vault.getAbstractFileByPath('Image notes/Tidewatch Lighthouse.md')).then(text=>text.includes("+json.dumps('native-'+mode)+"))",'Native tag action did not reach Markdown')
+    client.evaluate("demoView.catalogData.display.viewMode='grid';demoView.clearSelection();demoView.renderGrid()")
+    # Native double-click must survive deselecting the final selected card.
+    click('[data-item-id="demo-image-0"]');time.sleep(.25);click('[data-item-id="demo-image-0"]');click('[data-item-id="demo-image-0"]',2)
+    check("!!document.querySelector('.ail-lightbox')",'Double-click stopped opening zoom after direct selection')
+    client.call('Input.dispatchKeyEvent',{'type':'keyDown','key':'Escape','code':'Escape','windowsVirtualKeyCode':27})
+    client.call('Input.dispatchKeyEvent',{'type':'keyUp','key':'Escape','code':'Escape','windowsVirtualKeyCode':27})
    if scene in ['detail-drag','detail-missing']:
     rect=client.evaluate("(()=>{const r=document.querySelector('.ail-crop-stage').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()")
     start={'x':rect['x']+rect['w']*.28,'y':rect['y']+rect['h']*.16}

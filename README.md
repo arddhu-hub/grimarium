@@ -12,7 +12,7 @@ Keep images as real vault files. Organize references in a visual catalog, develo
 
 ## New in 1.4
 
-Click **Select**, then click images to build a selection without holding Ctrl. Type a tag in the selection bar and press **Apply tags** or Enter. Existing tags stay in place, attached notes synchronize, and a single Undo reverses the operation. Existing tags appear as suggestions; commas allow several tags at once.
+Click images directly to add or remove them from the selection; no selection-mode button is needed. Type a tag in the selection bar and press **Apply tags** or Enter. Existing tags stay in place, attached notes synchronize, and a single Undo reverses the operation. Existing tags appear as suggestions; commas allow several tags at once.
 
 ![Bulk tagging in a fictional demo](docs/images/batch-tags.png)
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.1 — 2026-12-26
+
+- Remove the separate selection mode; plain clicks toggle selection directly.
+- Use explicit Apply/Enter handlers for bulk tags, without form submission.
+- Preserve card identity on deselection and retain double-click zoom.
+- Add trusted browser-input persistence coverage across all three views.
+
+
 ## 1.4.0 — 2026-12-26
 
 - Add modifier-free selection mode and visual check indicators across all three views.

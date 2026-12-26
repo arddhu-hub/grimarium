@@ -60,7 +60,7 @@ O plugin salva um PNG separado e acrescenta a imagem e o comentário ao final da
 
 ## Fazer uma prancha no Canvas
 
-Use **Selecionar** e clique nas imagens desejadas. Ctrl/clique (Cmd no macOS) também alterna a seleção, e Shift/clique seleciona um intervalo. Clique em **Prancha** na barra da seleção. O plugin cria um Canvas com até três referências por fileira, cada uma com imagem, cartão de comentário/tags/origem e um nó da nota anexada quando houver.
+Clique diretamente nas imagens desejadas para selecionar ou desmarcar. Ctrl/clique (Cmd no macOS) também alterna a seleção, e Shift/clique seleciona um intervalo. Clique em **Prancha** na barra da seleção. O plugin cria um Canvas com até três referências por fileira, cada uma com imagem, cartão de comentário/tags/origem e um nó da nota anexada quando houver.
 
 ![Prancha fictícia com referências e notas](images/canvas.png)
 
@@ -100,11 +100,11 @@ As notas anexadas aparecem como filhas expansíveis da biblioteca no explorador.
 
 ## Selecionar e aplicar tags em lote
 
-1. Clique em **Selecionar** na barra superior.
-2. Clique nas imagens desejadas; outro clique retira a imagem da seleção. Os indicadores funcionam em Mosaico, Grade e Lista. Ctrl/clique e Shift/clique continuam disponíveis.
+1. Clique em uma imagem para selecionar.
+2. Clique nas outras imagens; outro clique retira uma imagem da seleção. Os indicadores funcionam em Mosaico, Grade e Lista. Ctrl/clique e Shift/clique continuam disponíveis.
 3. Digite uma tag no campo da barra de seleção. Tags existentes aparecem nas sugestões; separe várias tags por vírgula.
 4. Pressione **Aplicar tags** ou Enter. As tags são acrescentadas a todas as selecionadas, mantendo as anteriores e sincronizando as notas Markdown anexadas.
 
-**Selecionar resultados** considera somente o filtro de busca atual. **Limpar seleção** remove as marcações; **Concluir seleção** devolve o comportamento normal dos cliques. Um único **Desfazer** reverte as tags do lote. Aplicar tags não cria uma nota Markdown para imagens que ainda não tenham nota.
+**Selecionar resultados** considera somente o filtro de busca atual. **Limpar seleção** remove as marcações. O duplo clique abre o zoom e mantém a imagem aberta selecionada. Um único **Desfazer** reverte as tags do lote. Aplicar tags não cria uma nota Markdown para imagens que ainda não tenham nota.
 
-No zoom, use **Criar/Abrir nota** e **Marcar detalhe**. O botão direito oferece **Copiar imagem**, copiando a imagem exibida mesmo depois de avançar para outra referência. Fora do modo de seleção, o duplo clique continua abrindo o zoom.
+No zoom, use **Criar/Abrir nota** e **Marcar detalhe**. O botão direito oferece **Copiar imagem**, copiando a imagem exibida mesmo depois de avançar para outra referência. O duplo clique continua abrindo o zoom.

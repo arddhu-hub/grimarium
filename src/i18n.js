@@ -280,6 +280,13 @@ Documentação	Documentation
 Guia em português e inglês, demonstração pública fictícia, histórico e notas de versão detalhadas.	English and Portuguese guides, a public fictional demo, changelog and detailed release notes.`;
 const en=Object.fromEntries(pairs.split('\n').map(line=>line.split('\t')));
 Object.assign(en,{
+ "Seleção direta":"Direct selection",
+ "Clique nas imagens para selecionar e aplique tags por botão ou Enter.":"Click images to select them and apply tags by button or Enter.",
+ "Sem modo de seleção":"No selection mode",
+ "Clique para selecionar ou desmarcar. O duplo clique continua abrindo o zoom.":"Click to select or deselect. Double-click still opens zoom.",
+ "Aplicação explícita de tags":"Explicit tag application",
+ "O botão Aplicar tags e a tecla Enter executam a mesma ação, sem depender do envio de formulário.":"The Apply tags button and Enter run the same action without depending on form submission.",
+
  "Seleção, tags e cópia":"Selection, tags and copying",
  "Selecione sem Ctrl, aplique tags em lote e copie imagens pelo botão direito no zoom.":"Select without Ctrl, apply bulk tags and copy images from the zoom context menu.",
  "Tags em lote":"Bulk tags",

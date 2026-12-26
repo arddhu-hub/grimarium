@@ -57,3 +57,7 @@ An empty same-named folder note inside a catalog notes directory is treated as a
 ## Selection and bulk tags in 1.4
 
 Selection mode and the tag draft are view-local transient state. No new catalog fields or note files are created for them. Applying tags merges into the selected records in one existing Operations transaction and synchronizes attached notes through the same three-way merge service. Existing tags and unselected records are preserved; an existing note conflict is not silently resolved. The current search limits Select results. Zoom copying uses the same explicit native image-copy path as the inspector and snapshots the right-clicked image target.
+
+## Direct selection in 1.4.1
+
+Plain clicks toggle selection directly; there is no selection-mode state. The tag draft and busy flag remain transient view state. The batch tag container is not an HTML form: a button click and Enter call the same action, reading the current input. Deselecting the last card preserves its DOM identity until double-click detection completes. A double-click ensures the zoomed image is selected.

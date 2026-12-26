@@ -49,3 +49,7 @@ Final 1.3.0 check: 47 Node tests pass. All six Ubuntu browser scenes pass, inclu
 ## 1.4.0 follow-up
 
 62 Node tests pass, adding coverage for preservation/undo of selected-only bulk tags and attached Markdown. The simulated plugin host verifies modifier-free selection and zoom right-click routing after navigation. Linux Chromium `batch-tags` exercises all three modes, visible indicators, suggestions, merging, deduplication, note sync, single Undo and filtered selection. `zoom-copy` verifies context-menu routing using a clipboard-action spy, without accessing the system clipboard. All demonstration files are fictional and English.
+
+## 1.4.1 follow-up
+
+62 Node tests pass. `batch-native` uses trusted CDP mouse input, text insertion and Enter across Grid, Mosaic and List; checks persisted selected-only tags and attached Markdown; verifies last-card deselection does not replace the DOM node; and double-clicks an already-selected image to open zoom. Document-level form submission is blocked during this scenario. Earlier direct-handler browser checks are retained but no longer constitute the only validation of the Apply action. This does not establish native Obsidian compatibility or identify a specific native-host failure cause.

@@ -50,7 +50,7 @@ class InputModal extends Modal{
  onOpen(){this.contentEl.createEl('h3',{text:this.title});const input=this.contentEl.createEl('input',{type:'text'});let check;if(this.metadata){const label=this.contentEl.createEl('label',{text:t('Incluir JSON com metadados')});check=label.createEl('input',{type:'checkbox'});check.checked=true;input.hidden=true;}const submit=async()=>{const value=this.metadata?check.checked:input.value.trim();if(!this.metadata&&!value)return;await this.done(value);this.close();};button(this.contentEl,t('Confirmar'),submit);input.onkeydown=e=>{if(e.key==='Enter')submit().catch(err=>new Notice(err.message));};input.focus();}
 }
 class LibraryView extends TextFileView{
- constructor(leaf,plugin){super(leaf);this.plugin=plugin;this.query='';this.importQueue=Promise.resolve();this.selectedIds=new Set();this.showTrash=false;this.selectMode=false;this.batchTagDraft='';}
+ constructor(leaf,plugin){super(leaf);this.plugin=plugin;this.query='';this.importQueue=Promise.resolve();this.selectedIds=new Set();this.showTrash=false;this.batchTagDraft='';this.batchTagsBusy=false;}
  getIcon(){return ICON;}
  getViewType(){return TYPE;} getDisplayText(){return this.file?.basename||t('Biblioteca de imagens');}
  getViewData(){return JSON.stringify(this.catalogData,null,2);}
@@ -81,8 +81,6 @@ class LibraryView extends TextFileView{
   const bar=this.root.createDiv('ail-toolbar');
   const search=bar.createEl('input',{type:'search',placeholder:t('Buscar nome, anotações, tags, origem ou vínculos')});search.value=this.query;search.oninput=()=>{this.query=search.value;this.renderGrid();};
   button(bar,t('Importar imagens'),()=>{const f=document.createElement('input');f.type='file';f.multiple=true;f.accept='image/png,image/jpeg,image/webp,image/gif,image/bmp';f.onchange=()=>this.receive({files:f.files,getData:()=>''});f.click();});
-   this.root.setAttribute('data-select-mode',String(this.selectMode));
-   const selectionMode=button(bar,this.selectMode?t('Concluir seleção'):t('Selecionar'),()=>{this.selectMode=!this.selectMode;this.root.setAttribute('data-select-mode',String(this.selectMode));selectionMode.textContent=this.selectMode?t('Concluir seleção'):t('Selecionar');selectionMode.setAttribute('aria-pressed',String(this.selectMode));this.paintSelectionBar();});selectionMode.setAttribute('aria-label',t('Selecionar várias imagens'));selectionMode.setAttribute('aria-pressed',String(this.selectMode));
   const modes=bar.createDiv('ail-view-modes');
   for(const [mode,label,icon]of [['mosaic',t('Mosaico proporcional'),'panels-top-left'],['grid',t('Grade'),'layout-grid'],['list',t('Lista'),'list']]){
    const b=button(modes,'',async()=>{this.catalogData.display.viewMode=mode;await this.persist();this.renderGrid();for(const control of modes.children)control.setAttribute('aria-pressed',String(control===b));});
@@ -135,7 +133,7 @@ class LibraryView extends TextFileView{
    if(mode==='mosaic')this.mosaicCards.push({item,card,img});
    if(this.selectedIds.has(item.id))card.addClass('is-selected');
    card.onclick=e=>this.selectItem(item,e,card);
-    card.ondblclick=e=>{e.preventDefault();if(!this.selectMode)this.zoomImage(item);};
+    card.ondblclick=e=>{e.preventDefault();this.selectedIds.add(item.id);this.selectedId=item.id;this.updateSelectionCards();this.paintSelectionBar();this.showDetail(false).catch(error=>new Notice(error.message));this.zoomImage(item);};
    card.oncontextmenu=e=>{e.preventDefault();if(!this.selectedIds.has(item.id))this.selectItem(item,{},card);this.contextMenu(e,item);};card.draggable=true;card.ondragstart=e=>e.dataTransfer.setData('text/plain',`![[${item.file}]]`);
   }
   this.layoutMosaic();this.grid.scrollTop=scroll;
@@ -145,10 +143,10 @@ class LibraryView extends TextFileView{
   const inspector=await this.plugin.inspector(reveal,this);if(!inspector)return;
   this.plugin.inspectorOwner=this;inspector.libraryOwner=this;this.detail=inspector.contentEl;const panel=await this.plugin.actionsPanel(this,reveal);this.actionsEl=panel?.contentEl;this.renderDetail();
  }
- clearSelection(){
+ clearSelection(preserveCards=false){
   this.selectedId=null;this.selectedIds.clear();this.plugin.clearActions(this).catch(e=>new Notice(e.message));
   if(this.plugin.inspectorOwner===this){this.detail?.empty();this.detail?.createEl('p',{text:t('Selecione uma imagem na biblioteca.')});this.plugin.inspectorOwner=null;}
-  this.renderGrid();
+  if(preserveCards){this.updateSelectionCards();this.paintSelectionBar();}else this.renderGrid();
  }
  renderDetail(){
   this.detail.empty();this.detail.addClass('ail-inspector');
@@ -183,24 +181,27 @@ class LibraryView extends TextFileView{
  visibleItems(){return C.sortItems(C.filterItems(this.catalogData.items.filter(i=>!!i.trashed===this.showTrash),this.query),this.catalogData.display.sort);}
  selectedItems(){return this.catalogData.items.filter(i=>this.selectedIds.has(i.id));}
  selectItem(item,event={},card){
-   this.selectedIds=O.selectIds(this.selectedIds,item.id,this.visibleItems(),{toggle:!!(event.ctrlKey||event.metaKey||this.selectMode||event.target?.closest?.('.ail-card-check')),range:event.shiftKey,anchor:this.selectionAnchor});
+   if(event.detail>1)return;
+   this.selectedIds=O.selectIds(this.selectedIds,item.id,this.visibleItems(),{toggle:true,range:event.shiftKey,anchor:this.selectionAnchor});
   if(!event.shiftKey)this.selectionAnchor=item.id;
   this.selectedId=this.selectedIds.has(item.id)?item.id:[...this.selectedIds].at(-1)||null;
   // Keep cards alive between clicks so native double-click detection works.
-   for(const el of this.grid.children){const selected=this.selectedIds.has(el.dataset?.itemId);el.toggleClass?.('is-selected',selected);if(el.dataset?.itemId){el.setAttribute('aria-pressed',String(selected));const check=el.querySelector?.('.ail-card-check');if(check)check.textContent=selected?'✓':'';}}
+   this.updateSelectionCards();
   if(card)card.toggleClass?.('is-selected',this.selectedIds.has(item.id));
-  this.paintSelectionBar();if(this.selectedId)this.showDetail();else this.clearSelection();
+  this.paintSelectionBar();if(this.selectedId)this.showDetail().catch(error=>new Notice(error.message));else this.clearSelection(true);
  }
+  updateSelectionCards(){for(const el of this.grid?.children||[]){const selected=this.selectedIds.has(el.dataset?.itemId);el.toggleClass?.('is-selected',selected);if(el.dataset?.itemId){el.setAttribute('aria-pressed',String(selected));const check=el.querySelector?.('.ail-card-check');if(check)check.textContent=selected?'✓':'';}}}
  paintSelectionBar(){
   if(!this.selectionBar)return;this.selectionBar.empty();const count=this.selectedItems().length;
-   this.selectionBar.hidden=!count&&!this.selectMode;
-   if(!count&&!this.selectMode)return;this.selectionBar.createSpan({text:count?count+t(' selecionada(s)'):t('Clique nas imagens para selecionar várias.')});
+   this.selectionBar.hidden=!count;
+   if(!count)return;this.selectionBar.createSpan({text:count+t(' selecionada(s)')});
    button(this.selectionBar,this.query.trim()?t('Selecionar resultados'):t('Selecionar todas'),()=>{this.selectedIds=new Set(this.visibleItems().map(i=>i.id));this.renderGrid();});
    if(!count)return;button(this.selectionBar,t('Limpar seleção'),()=>this.clearSelection());
-   const form=this.selectionBar.createEl('form',{cls:'ail-batch-tags'});const input=form.createEl('input',{type:'text',attr:{placeholder:t('Tag para as selecionadas…'),'aria-label':t('Adicionar tags às imagens selecionadas')}});input.value=this.batchTagDraft;
+   const form=this.selectionBar.createDiv('ail-batch-tags');const input=form.createEl('input',{type:'text',attr:{placeholder:t('Tag para as selecionadas…'),'aria-label':t('Adicionar tags às imagens selecionadas')}});input.value=this.batchTagDraft;
    const id='ail-batch-tags-'+randomUUID(),suggestions=form.createEl('datalist',{attr:{id}});for(const tag of [...new Set(this.catalogData.items.flatMap(i=>i.tags))].sort((a,b)=>a.localeCompare(b,I18N.locale())))suggestions.createEl('option',{value:tag});input.setAttribute('list',id);
-   const apply=form.createEl('button',{type:'submit',text:t('Aplicar tags')});apply.disabled=!C.tags(input.value).length;input.oninput=()=>{this.batchTagDraft=input.value;apply.disabled=!C.tags(input.value).length;};
-   form.onsubmit=async event=>{event.preventDefault();if(apply.disabled)return;apply.disabled=true;try{if(await this.applyBatchTags(input.value))new Notice(t('Tags aplicadas às imagens selecionadas.'));}catch(error){new Notice(error.message);}finally{apply.disabled=!C.tags(input.value).length;}};
+   const apply=form.createEl('button',{type:'button',text:t('Aplicar tags')});apply.disabled=this.batchTagsBusy;input.oninput=()=>{this.batchTagDraft=input.value;};
+   const submit=async()=>{if(this.batchTagsBusy)return;const text=input.value.trim();if(!C.tags(text).length){input.focus();return;}this.batchTagsBusy=true;apply.disabled=true;try{if(await this.applyBatchTags(text))new Notice(t('Tags aplicadas às imagens selecionadas.'));}catch(error){new Notice(error.message);}finally{this.batchTagsBusy=false;apply.disabled=false;const current=this.selectionBar.querySelector?.('.ail-batch-tags button');if(current)current.disabled=false;}};
+   apply.onclick=submit;input.onkeydown=event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();event.stopPropagation();submit();}};
    button(this.selectionBar,t('Mover'),()=>this.moveSelection());
   button(this.selectionBar,t('Prancha'),()=>this.createBoard(this.selectedItems()));button(this.selectionBar,t('Exportar'),()=>this.exportSelection());button(this.selectionBar,this.showTrash?t('Restaurar'):t('Lixeira'),()=>this.trashSelection());
  }

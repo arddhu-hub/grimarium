@@ -1,10 +1,8 @@
-# Grimarium 1.4.0 — Select, tag and copy
+# Grimarium 1.4.1 — Direct selection and explicit tag actions
 
-- **Easier multi-selection:** click Select, then click images without holding Ctrl. Check indicators show the selection in Mosaic, Grid and List; Ctrl/Cmd-click and Shift-click still work. Clear selection and filtered Select results are available.
-- **Tags in one place:** type in the selection bar and use Apply tags or Enter. Existing tags are suggested, commas support several tags, and current tags are preserved. Attached Markdown notes synchronize; one Undo reverses the batch.
-- **Copy from zoom:** right-click the displayed image and choose Copy image. Navigation updates the target; the existing native image-copy action supplies full image pixels, not an embed string.
-- **Documentation and feedback:** current release links, corrected automatic note-creation instructions, English/Portuguese guides, and bug/suggestion templates. A dated reception check records public sources without treating directory entries as verified user reviews.
+- Remove the Select/Done selecting mode. Click images directly to add or remove them from the selection; Shift-click still selects a range. Check indicators are always visible.
+- Apply tags uses an explicit button click handler and an explicit Enter key handler rather than depending on native form submission. The action reads the current input value, keeps existing tags, and synchronizes attached notes. Busy state prevents simultaneous duplicate submissions.
+- Preserve the clicked card when deselecting the final image, so native double-click detection can still open zoom. Double-click keeps the opened reference selected.
+- Update the guides and add a real-input browser regression: trusted mouse clicks in Mosaic/Grid/List, text insertion, Apply button, Enter, persisted catalog/Markdown assertions, and double-clicking an already-selected card. The test also blocks form submission at the document level to check that tag actions do not depend on it.
 
-Catalog schema and existing file paths are unchanged. English remains the default interface with Portuguese translation. No telemetry or automatic issue submission was added.
-
-Validation: 62 Node tests plus isolated Linux browser scenarios for selection in all three modes, tag preservation/deduplication, note synchronization, filtered selection, single-step Undo and zoom context-menu routing. The fictional browser host does not validate the native operating-system clipboard or replace installed-Obsidian appearance testing.
+62 Node tests plus isolated Chromium browser scenarios passed. These are browser input events in a fictional host, not a native Obsidian test. No vault format changes or automatic image-note creation for bulk tags.
