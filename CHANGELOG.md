@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.3 — unreleased
+## 1.4.3 — 2026-12-26
 
 - **An unreadable catalog is never overwritten.** Closing a damaged, half-synchronized or newer-schema `.imagelib` used to replace the whole file with `null`. It now stays byte for byte as it was.
 - **Renamed and moved folders keep their images.** Images, thumbnails, versions, links, notes and details follow vault renames in every library, whether open, closed or in a tab that has not loaded yet. Undo still works afterwards.
