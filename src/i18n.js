@@ -1,6 +1,6 @@
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
 // Portuguese source messages remain stable keys; English is the default UI.
-const pairs=`Estilos do explorador revisados	Explorer styles revised
+const pairs = `Estilos do explorador revisados	Explorer styles revised
 Correções dos avisos de CSS preservando o agrupamento das notas.	CSS warning fixes while retaining image-note grouping.
 Estilos explícitos	Explicit styles
 Os botões usam propriedades explícitas, e classes controlam o agrupamento e a visibilidade das pastas.	Buttons use explicit properties, and classes control grouping and folder visibility.
@@ -278,53 +278,94 @@ Pranchas no Canvas	Canvas boards
 Selecione imagens e use Prancha: gera um Canvas nativo com imagens, comentários, origens e notas anexadas.	Select images and use Board to create a native Canvas with images, comments, sources and attached notes.
 Documentação	Documentation
 Guia em português e inglês, demonstração pública fictícia, histórico e notas de versão detalhadas.	English and Portuguese guides, a public fictional demo, changelog and detailed release notes.`;
-const en=Object.fromEntries(pairs.split('\n').map(line=>line.split('\t')));
-Object.assign(en,{
- "Seleção convencional e por retângulo":"Conventional and rectangle selection",
- "Clique simples seleciona uma imagem; Ctrl, Shift ou retângulo selecionam várias.":"Plain click selects one image; Ctrl, Shift or a rectangle select multiple.",
- "Clique e modificadores":"Click and modifiers",
- "Ctrl ou Cmd adiciona e remove imagens; Shift seleciona um intervalo.":"Ctrl or Cmd adds and removes images; Shift selects a range.",
- "Seleção por retângulo":"Rectangle selection",
- "Clique e arraste a partir de uma área vazia da biblioteca. Arrastar a própria imagem mantém a inserção em notas e Canvas.":"Click and drag from empty library space. Dragging the image itself still inserts it into notes and Canvas.",
+const en = Object.fromEntries(pairs.split('\n').map((line) => line.split('\t')));
+Object.assign(en, {
+  'Seleção convencional e por retângulo': 'Conventional and rectangle selection',
+  'Clique simples seleciona uma imagem; Ctrl, Shift ou retângulo selecionam várias.':
+    'Plain click selects one image; Ctrl, Shift or a rectangle select multiple.',
+  'Clique e modificadores': 'Click and modifiers',
+  'Ctrl ou Cmd adiciona e remove imagens; Shift seleciona um intervalo.':
+    'Ctrl or Cmd adds and removes images; Shift selects a range.',
+  'Seleção por retângulo': 'Rectangle selection',
+  'Clique e arraste a partir de uma área vazia da biblioteca. Arrastar a própria imagem mantém a inserção em notas e Canvas.':
+    'Click and drag from empty library space. Dragging the image itself still inserts it into notes and Canvas.',
 
- "Seleção direta":"Direct selection",
- "Clique nas imagens para selecionar e aplique tags por botão ou Enter.":"Click images to select them and apply tags by button or Enter.",
- "Sem modo de seleção":"No selection mode",
- "Clique para selecionar ou desmarcar. O duplo clique continua abrindo o zoom.":"Click to select or deselect. Double-click still opens zoom.",
- "Aplicação explícita de tags":"Explicit tag application",
- "O botão Aplicar tags e a tecla Enter executam a mesma ação, sem depender do envio de formulário.":"The Apply tags button and Enter run the same action without depending on form submission.",
+  'Seleção direta': 'Direct selection',
+  'Clique nas imagens para selecionar e aplique tags por botão ou Enter.':
+    'Click images to select them and apply tags by button or Enter.',
+  'Sem modo de seleção': 'No selection mode',
+  'Clique para selecionar ou desmarcar. O duplo clique continua abrindo o zoom.':
+    'Click to select or deselect. Double-click still opens zoom.',
+  'Aplicação explícita de tags': 'Explicit tag application',
+  'O botão Aplicar tags e a tecla Enter executam a mesma ação, sem depender do envio de formulário.':
+    'The Apply tags button and Enter run the same action without depending on form submission.',
 
- "Seleção, tags e cópia":"Selection, tags and copying",
- "Selecione sem Ctrl, aplique tags em lote e copie imagens pelo botão direito no zoom.":"Select without Ctrl, apply bulk tags and copy images from the zoom context menu.",
- "Tags em lote":"Bulk tags",
- "Use Selecionar, clique nas imagens, digite uma tag e pressione Aplicar tags. As tags anteriores são mantidas e um único Desfazer reverte o lote.":"Use Select, click images, type a tag and press Apply tags. Existing tags are retained and one Undo reverses the batch.",
- "Copiar no zoom":"Copy from zoom",
- "Clique com o botão direito na imagem do zoom e use Copiar imagem. O destino acompanha a imagem exibida após navegar.":"Right-click the zoom image and choose Copy image. The action follows the displayed reference after navigation.",
- "Guias e sugestões":"Guides and feedback",
- "Guias atualizados, links de versão atuais e modelos para relatar problemas ou sugerir melhorias.":"Updated guides, current release links and templates for reporting problems or suggesting improvements.",
+  'Seleção, tags e cópia': 'Selection, tags and copying',
+  'Selecione sem Ctrl, aplique tags em lote e copie imagens pelo botão direito no zoom.':
+    'Select without Ctrl, apply bulk tags and copy images from the zoom context menu.',
+  'Tags em lote': 'Bulk tags',
+  'Use Selecionar, clique nas imagens, digite uma tag e pressione Aplicar tags. As tags anteriores são mantidas e um único Desfazer reverte o lote.':
+    'Use Select, click images, type a tag and press Apply tags. Existing tags are retained and one Undo reverses the batch.',
+  'Copiar no zoom': 'Copy from zoom',
+  'Clique com o botão direito na imagem do zoom e use Copiar imagem. O destino acompanha a imagem exibida após navegar.':
+    'Right-click the zoom image and choose Copy image. The action follows the displayed reference after navigation.',
+  'Guias e sugestões': 'Guides and feedback',
+  'Guias atualizados, links de versão atuais e modelos para relatar problemas ou sugerir melhorias.':
+    'Updated guides, current release links and templates for reporting problems or suggesting improvements.',
 
- 'Selecionar':'Select',
- 'Concluir seleção':'Done selecting',
- 'Selecionar várias imagens':'Select multiple images',
- 'Clique nas imagens para selecionar várias.':'Click images to select multiple references.',
- 'Selecionar resultados':'Select results',
- 'Limpar seleção':'Clear selection',
- 'Tag para as selecionadas…':'Tag for selected images…',
- 'Adicionar tags às imagens selecionadas':'Add tags to selected images',
- 'Aplicar tags':'Apply tags',
- 'Tags aplicadas às imagens selecionadas.':'Tags applied to selected images.',
- 'Recortar':'Crop',
- 'Nenhuma ação para desfazer nesta sessão':'There is no action to undo in this session',
- 'O catálogo mudou desde a ação. Desfazer foi bloqueado para preservar essas alterações.':'The catalog changed after this action. Undo was blocked to preserve those changes.',
- 'O catálogo mudou durante a operação: ':'The catalog changed during the operation: ',
- 'O catálogo mudou durante a restauração: ':'The catalog changed during restoration: ',
- 'Falha ao reverter: ':'Could not roll back: ',
- 'Editar imagem':'Edit image','Remover tags':'Remove tags','Adicionar tags':'Add tags',
- 'Restaurar imagens':'Restore images','Enviar à lixeira':'Move to trash','Escolha outra biblioteca':'Choose a different library',
- 'Mover entre bibliotecas':'Move between libraries','A biblioteca de destino já contém um destes registros':'The destination library already contains one of these records',
- 'Criar versão':'Create version','Trocar versão':'Switch version','Versão não encontrada':'Version not found'
+  Selecionar: 'Select',
+  'Concluir seleção': 'Done selecting',
+  'Selecionar várias imagens': 'Select multiple images',
+  'Clique nas imagens para selecionar várias.': 'Click images to select multiple references.',
+  'Selecionar resultados': 'Select results',
+  'Limpar seleção': 'Clear selection',
+  'Tag para as selecionadas…': 'Tag for selected images…',
+  'Adicionar tags às imagens selecionadas': 'Add tags to selected images',
+  'Aplicar tags': 'Apply tags',
+  'Tags aplicadas às imagens selecionadas.': 'Tags applied to selected images.',
+  Recortar: 'Crop',
+  'Nenhuma ação para desfazer nesta sessão': 'There is no action to undo in this session',
+  'O catálogo mudou desde a ação. Desfazer foi bloqueado para preservar essas alterações.':
+    'The catalog changed after this action. Undo was blocked to preserve those changes.',
+  'O catálogo mudou durante a operação: ': 'The catalog changed during the operation: ',
+  'O catálogo mudou durante a restauração: ': 'The catalog changed during restoration: ',
+  'Falha ao reverter: ': 'Could not roll back: ',
+  'Editar imagem': 'Edit image',
+  'Remover tags': 'Remove tags',
+  'Adicionar tags': 'Add tags',
+  'Restaurar imagens': 'Restore images',
+  'Enviar à lixeira': 'Move to trash',
+  'Escolha outra biblioteca': 'Choose a different library',
+  'Mover entre bibliotecas': 'Move between libraries',
+  'A biblioteca de destino já contém um destes registros':
+    'The destination library already contains one of these records',
+  'Criar versão': 'Create version',
+  'Trocar versão': 'Switch version',
+  'Versão não encontrada': 'Version not found',
 });
-let language='en';
-function translate(value){if(typeof value!=='string'||language==='pt-BR')return value;if(en[value]!==undefined)return en[value];return value;}
-function message(value){if(language==='pt-BR'||typeof value!=='string')return value;if(en[value]!==undefined)return en[value];let result=value;for(const key of Object.keys(en).filter(k=>k.length>18).sort((a,b)=>b.length-a.length))if(result.includes(key))result=result.replaceAll(key,en[key]);return result;}
-module.exports={translate,message,setLanguage:value=>{language=value==='pt-BR'?'pt-BR':'en';},language:()=>language,locale:()=>language==='pt-BR'?'pt-BR':'en-US',keys:Object.keys(en)};
+let language = 'en';
+function translate(value) {
+  if (typeof value !== 'string' || language === 'pt-BR') return value;
+  if (en[value] !== undefined) return en[value];
+  return value;
+}
+function message(value) {
+  if (language === 'pt-BR' || typeof value !== 'string') return value;
+  if (en[value] !== undefined) return en[value];
+  let result = value;
+  for (const key of Object.keys(en)
+    .filter((k) => k.length > 18)
+    .sort((a, b) => b.length - a.length))
+    if (result.includes(key)) result = result.replaceAll(key, en[key]);
+  return result;
+}
+module.exports = {
+  translate,
+  message,
+  setLanguage: (value) => {
+    language = value === 'pt-BR' ? 'pt-BR' : 'en';
+  },
+  language: () => language,
+  locale: () => (language === 'pt-BR' ? 'pt-BR' : 'en-US'),
+  keys: Object.keys(en),
+};
