@@ -86,6 +86,11 @@ def renames():
             left = o.ev(missing + f'({json.dumps(disk(cat))})')
             check(f'rename {source} -> {target} (open: {opened})', left == 0, (left, notices(o)))
         o.quit()
+    build(200, 100); o = start(); o.openlib()
+    o.js(f"const v={V},ids=v.catalogData.items.slice(0,100).map(i=>i.id);const p=v.applyBatchTags('durante',false,ids);await sleep(120);await app.fileManager.renameFile(app.vault.getAbstractFileByPath('Worlds'),'Realms');await p;await sleep(1500)")
+    items = disk('Realms/Urdh/Atlas.imagelib')['items']
+    check('rename in the middle of a bulk tag', all('durante' in i['tags'] and 'conflict' not in i['attachedNote'] and 'durante' in read(i['attachedNote']['path']) for i in items[:100]) and o.ev(missing + f'({json.dumps(items and disk("Realms/Urdh/Atlas.imagelib"))})') == 0, notices(o))
+    o.quit()
     build(); o = start(); o.openlib(); o.js("await app.workspace.getLeaf('tab').openFile(app.vault.getAbstractFileByPath('Inbox.md'));await sleep(3000)"); o.quit()
     o = start(fresh=False)
     check('library tab is deferred after restart', o.ev("app.workspace.getLeavesOfType('arddhu-image-library')[0].isDeferred"))

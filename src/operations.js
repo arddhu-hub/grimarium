@@ -42,27 +42,36 @@ class Operations {
   constructor(storage) {
     this.storage = storage;
     this.history = [];
+    this.moves = [];
     this.queue = Promise.resolve();
+  }
+  // Work requested before a rename may run after it: `trace(path, since)` tells where the file is now.
+  get mark() {
+    return this.moves.length;
+  }
+  trace(path, since) {
+    return follow(path, this.moves.slice(since));
   }
   enqueue(fn) {
     const task = this.queue.then(fn);
     this.queue = task.catch(() => {});
     return task;
   }
-  async writeAll(paths, before, after, changedMessage) {
+  async writeAll(paths, before, after, changedMessage, at) {
     const written = [];
     try {
       for (const path of paths) {
         if (after[path] === before[path]) continue;
-        if ((await this.storage.read(path)) !== before[path]) throw new Conflict(changedMessage + path);
-        await this.storage.write(path, after[path], before[path]);
+        if ((await this.storage.read(at(path))) !== before[path])
+          throw new Conflict(changedMessage + at(path));
+        await this.storage.write(at(path), after[path], before[path]);
         written.push(path);
       }
     } catch (error) {
       const failures = [];
       for (const path of [...written].reverse())
         try {
-          await this.storage.write(path, before[path], after[path]);
+          await this.storage.write(at(path), before[path], after[path]);
         } catch {
           failures.push(path);
         }
@@ -73,14 +82,17 @@ class Operations {
     return written;
   }
   // `edit` may run again when another program changes the file meanwhile, so it must only touch `docs`.
+  // `docs` keeps the requested paths as keys even if a catalog is renamed meanwhile.
   async transaction(paths, label, edit, options = {}) {
+    const since = this.mark,
+      at = (path) => this.trace(path, since);
     return this.enqueue(async () => {
       paths = [...new Set(paths)];
       for (let attempt = 1; ; attempt++) {
         const before = {},
           docs = {};
         for (const path of paths) {
-          before[path] = await this.storage.read(path);
+          before[path] = await this.storage.read(at(path));
           docs[path] = C.parseCatalog(before[path]);
         }
         const result = await edit(docs);
@@ -90,9 +102,17 @@ class Operations {
           C.parseCatalog(after[path]);
         }
         try {
-          const written = await this.writeAll(paths, before, after, 'O catálogo mudou durante a operação: ');
+          const written = await this.writeAll(
+            paths,
+            before,
+            after,
+            'O catálogo mudou durante a operação: ',
+            at,
+          );
           if (written.length && options.history !== false) {
-            this.history.push({ label, before, after });
+            const current = (texts) =>
+              Object.fromEntries(Object.entries(texts).map(([path, text]) => [at(path), text]));
+            this.history.push({ label, before: current(before), after: current(after) });
             if (this.history.length > 20) this.history.shift();
           }
           return { docs, result };
@@ -155,6 +175,7 @@ class Operations {
         current,
         restored,
         'O catálogo mudou durante a restauração: ',
+        (path) => path,
       );
       this.history.pop();
       return entry;

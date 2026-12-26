@@ -44,7 +44,10 @@ class ReferenceKeeper {
   }
   // Renames arrive synchronously in bursts; acting before the burst ends would use stale paths.
   rename(from, to) {
-    this.moves.push([from, to]);
+    const move = [from, to];
+    if (compress([...this.moves, move]).length === this.moves.length) return;
+    this.moves.push(move);
+    this.operations.moves.push(move);
     this.timer ??= setTimeout(() => this.flush(), 0);
   }
   settled() {
@@ -53,7 +56,7 @@ class ReferenceKeeper {
   flush() {
     clearTimeout(this.timer);
     this.timer = null;
-    const moves = compress(this.moves);
+    const { moves } = this;
     this.moves = [];
     if (moves.length)
       this.running = this.running.then(() => this.apply(moves)).catch((e) => this.notice(e.message));

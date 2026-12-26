@@ -52,6 +52,24 @@ for (const open of [false, true])
       if (open) assert.match(h.card(0).querySelector('img').getAttribute('src'), /Realms/);
     });
 
+test('renaming in the middle of edits and synchronization loses nothing', async () => {
+  for (let moment = 0; moment < 24; moment += 2) {
+    const h = await createHost({ notes: 3, delay: 1 });
+    const view = await h.open();
+    const edit = view.updateItem('id-0', { note: 'edited ' + moment, tags: ['base', 'x'] });
+    await tick(moment);
+    await h.vault.rename(h.node('Worlds'), 'Realms');
+    await edit;
+    await h.settle(400);
+    const { items } = h.catalog('Realms/Atlas.imagelib');
+    assert.ok(items.every((i) => h.node(i.file) && (!i.attachedNote || h.node(i.attachedNote.path))));
+    assert.equal(items[0].note, 'edited ' + moment);
+    assert.equal(items[0].attachedNote.conflict, undefined);
+    assert.match(h.text('Realms/Atlas.notes/Image 0.md'), new RegExp('edited ' + moment + '\\n'));
+    assert.ok(!h.notices.some((n) => /not found|missing|changed/i.test(n)), moment + h.notices.join());
+  }
+});
+
 test('imports stay in the library that received them after the tab moves on', async () => {
   const h = await createHost({ files: { 'Other.imagelib': '' }, delay: 1 });
   h.content.set('Other.imagelib', JSON.stringify({ ...h.catalog(), items: [] }));

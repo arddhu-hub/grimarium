@@ -4269,6 +4269,12 @@ class NoteSync {
     this.pending.delete(path);
   }
   moved(moves, follow) {
+    for (const map of [this.failures, this.reported])
+      for (const [at, value] of [...map]) {
+        const [path, id] = at.split('\n');
+        map.delete(at);
+        map.set(key(follow(path, moves), id), value);
+      }
     this.catalogs = new Map(
       [...this.catalogs].map(([path, { notes, text }]) => [
         follow(path, moves),
@@ -4305,9 +4311,16 @@ class NoteSync {
 
   // Without `ids`, synchronizes every note. With `external`, does so only if someone else changed the file.
   async syncCatalog(path, ids = null, external = false) {
+    let since = this.operations.mark;
+    const locate = () => {
+      path = this.operations.trace(path, since);
+      since = this.operations.mark;
+    };
     return this.enqueue(async () => {
       await this.settled();
       if (this.stopped) return;
+      locate();
+      const read = since; // Before reading: what follows may still carry paths from this moment.
       const file = this.vault.getAbstractFileByPath(path);
       if (!file) return this.forget(path);
       const text = await this.vault.read(file);
@@ -4324,11 +4337,14 @@ class NoteSync {
       const outcomes = [];
       for (const item of targets)
         try {
-          outcomes.push(await this.reconcile(item));
+          outcomes.push(await this.reconcile(item, read));
         } catch (error) {
+          locate();
           this.fail(path, item, error);
         }
-      await this.record(path, outcomes);
+      locate();
+      await this.record(path, outcomes, read);
+      locate();
       for (const outcome of outcomes)
         if (outcome.conflict)
           this.report(
@@ -4340,9 +4356,10 @@ class NoteSync {
   }
 
   // Brings one note up to date and describes what the catalog must record. Never writes the catalog.
-  async reconcile(item, preference) {
-    const noteFile = this.vault.getAbstractFileByPath(item.attachedNote.path);
-    if (!noteFile) throw Error('Nota anexada ausente: ' + item.attachedNote.path);
+  async reconcile(item, since, preference) {
+    const notePath = this.operations.trace(item.attachedNote.path, since),
+      noteFile = this.vault.getAbstractFileByPath(notePath);
+    if (!noteFile) throw Error('Nota anexada ausente: ' + notePath);
     const text = await this.vault.read(noteFile),
       parsed = parse(text, this.yaml);
     if (parsed.data.grimarium?.imageId !== item.id)
@@ -4377,14 +4394,16 @@ class NoteSync {
   }
 
   // One catalog write for the whole round.
-  async record(path, outcomes) {
+  async record(path, outcomes, since) {
     const touched = new Set();
     const apply = (docs) => {
       touched.clear();
       const items = new Map(docs[path].items.map((i) => [i.id, i]));
       for (const outcome of outcomes) {
         const item = items.get(outcome.id);
-        if (item?.attachedNote?.path !== outcome.notePath) continue;
+        if (!item?.attachedNote) continue;
+        const now = (notePath) => this.operations.trace(notePath, since);
+        if (now(item.attachedNote.path) !== now(outcome.notePath)) continue;
         const attached = item.attachedNote,
           before = JSON.stringify([item.note, item.tags, attached]);
         if (outcome.conflict) {
@@ -4405,22 +4424,27 @@ class NoteSync {
       }
     };
     if (!outcomes.length) return;
+    const requested = this.operations.mark;
     const { docs } = await this.operations.transaction([path], 'Sincronizar nota', apply, { history: false });
+    const doc = docs[path];
+    path = this.operations.trace(path, requested);
     for (const id of touched) this.changed(path, id);
     // Whatever the catalog gained meanwhile still has to reach the notes.
     const ids = new Set(outcomes.filter((o) => !o.conflict).map((o) => o.id));
     this.request(
       path,
-      this.index(path, docs[path], JSON.stringify(docs[path], null, 2)).filter((id) => ids.has(id)),
+      this.index(path, doc, JSON.stringify(doc, null, 2)).filter((id) => ids.has(id)),
     );
   }
 
   resolve(path, id, side) {
     return this.enqueue(async () => {
-      const item = await this.item(path, id);
+      await this.settled();
+      const since = this.operations.mark,
+        item = await this.item(path, id);
       if (!item.attachedNote) throw Error('Imagem sem nota anexada');
-      const outcome = await this.reconcile(item, side);
-      await this.record(path, [outcome]);
+      const outcome = await this.reconcile(item, since, side);
+      await this.record(path, [outcome], since);
       this.succeed(path, id);
     });
   }
@@ -4521,27 +4545,36 @@ class Operations {
   constructor(storage) {
     this.storage = storage;
     this.history = [];
+    this.moves = [];
     this.queue = Promise.resolve();
+  }
+  // Work requested before a rename may run after it: `trace(path, since)` tells where the file is now.
+  get mark() {
+    return this.moves.length;
+  }
+  trace(path, since) {
+    return follow(path, this.moves.slice(since));
   }
   enqueue(fn) {
     const task = this.queue.then(fn);
     this.queue = task.catch(() => {});
     return task;
   }
-  async writeAll(paths, before, after, changedMessage) {
+  async writeAll(paths, before, after, changedMessage, at) {
     const written = [];
     try {
       for (const path of paths) {
         if (after[path] === before[path]) continue;
-        if ((await this.storage.read(path)) !== before[path]) throw new Conflict(changedMessage + path);
-        await this.storage.write(path, after[path], before[path]);
+        if ((await this.storage.read(at(path))) !== before[path])
+          throw new Conflict(changedMessage + at(path));
+        await this.storage.write(at(path), after[path], before[path]);
         written.push(path);
       }
     } catch (error) {
       const failures = [];
       for (const path of [...written].reverse())
         try {
-          await this.storage.write(path, before[path], after[path]);
+          await this.storage.write(at(path), before[path], after[path]);
         } catch {
           failures.push(path);
         }
@@ -4552,14 +4585,17 @@ class Operations {
     return written;
   }
   // `edit` may run again when another program changes the file meanwhile, so it must only touch `docs`.
+  // `docs` keeps the requested paths as keys even if a catalog is renamed meanwhile.
   async transaction(paths, label, edit, options = {}) {
+    const since = this.mark,
+      at = (path) => this.trace(path, since);
     return this.enqueue(async () => {
       paths = [...new Set(paths)];
       for (let attempt = 1; ; attempt++) {
         const before = {},
           docs = {};
         for (const path of paths) {
-          before[path] = await this.storage.read(path);
+          before[path] = await this.storage.read(at(path));
           docs[path] = C.parseCatalog(before[path]);
         }
         const result = await edit(docs);
@@ -4569,9 +4605,17 @@ class Operations {
           C.parseCatalog(after[path]);
         }
         try {
-          const written = await this.writeAll(paths, before, after, 'O cat\u00e1logo mudou durante a opera\u00e7\u00e3o: ');
+          const written = await this.writeAll(
+            paths,
+            before,
+            after,
+            'O cat\u00e1logo mudou durante a opera\u00e7\u00e3o: ',
+            at,
+          );
           if (written.length && options.history !== false) {
-            this.history.push({ label, before, after });
+            const current = (texts) =>
+              Object.fromEntries(Object.entries(texts).map(([path, text]) => [at(path), text]));
+            this.history.push({ label, before: current(before), after: current(after) });
             if (this.history.length > 20) this.history.shift();
           }
           return { docs, result };
@@ -4634,6 +4678,7 @@ class Operations {
         current,
         restored,
         'O cat\u00e1logo mudou durante a restaura\u00e7\u00e3o: ',
+        (path) => path,
       );
       this.history.pop();
       return entry;
@@ -4902,7 +4947,10 @@ class ReferenceKeeper {
   }
   // Renames arrive synchronously in bursts; acting before the burst ends would use stale paths.
   rename(from, to) {
-    this.moves.push([from, to]);
+    const move = [from, to];
+    if (compress([...this.moves, move]).length === this.moves.length) return;
+    this.moves.push(move);
+    this.operations.moves.push(move);
     this.timer ??= setTimeout(() => this.flush(), 0);
   }
   settled() {
@@ -4911,7 +4959,7 @@ class ReferenceKeeper {
   flush() {
     clearTimeout(this.timer);
     this.timer = null;
-    const moves = compress(this.moves);
+    const { moves } = this;
     this.moves = [];
     if (moves.length)
       this.running = this.running.then(() => this.apply(moves)).catch((e) => this.notice(e.message));

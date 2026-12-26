@@ -12,4 +12,4 @@
 - **Sidebar:** Properties returns after closing the library, restarting or disabling the plugin. The actions pane no longer hides the inspector, and a closed sidebar stays closed.
 - **Performance:** bulk tags on images with notes write the catalog twice at most in the usual case instead of once per image, only changed cards are redrawn, and opening a large vault no longer triggers one scan per file.
 
-Validation: 108 Node tests and an end-to-end suite inside installed Obsidian 1.15.1 for Linux, with real pointer and keyboard input on a fictional vault. Windows and macOS were not tested automatically. The catalog format is unchanged (schema 1).
+Validation: 110 Node tests and an end-to-end suite inside installed Obsidian 1.15.1 for Linux, with real pointer and keyboard input on a fictional vault. Windows and macOS were not tested automatically. The catalog format is unchanged (schema 1).

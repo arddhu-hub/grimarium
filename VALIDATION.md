@@ -4,7 +4,7 @@
 
 Two independent layers check the built `dist/main.js`:
 
-- **108 Node tests.** Modules, plus the whole plugin on a real DOM implementation with a host that copies the behavior behind past defects: saving on close, rename bursts, creation events while loading and tabs that are not loaded.
+- **110 Node tests.** Modules, plus the whole plugin on a real DOM implementation with a host that copies the behavior behind past defects: saving on close, rename bursts, creation events while loading and tabs that are not loaded.
 - **`tests/obsidian`: installed Obsidian 1.15.1 for Linux** with a fictional vault and real pointer and keyboard events. It covers unreadable catalogs, renames, typing during synchronization, selection, rectangle, double-click, dragging into notes and Canvas, copying from zoom to the system clipboard, side panes across restart and unload, the explorer, imports and a vault with 8,662 files.
 
 The 13 fictional browser scenes also pass on this build; `docs/demo/capture-results.json` records its version and hash.

@@ -178,3 +178,26 @@ test('display preferences share the queue and stay out of Undo', async () => {
   assert.deepEqual(h.read('a').items[0].tags, ['x']);
   assert.equal(h.ops.history.length, 1);
 });
+
+test('work requested before a rename finishes on the renamed catalog', async () => {
+  const h = host();
+  const { read } = h.storage;
+  const rename = () => {
+    h.files.set('moved', h.files.get('a'));
+    h.files.delete('a');
+    h.ops.moves.push(['a', 'moved']);
+  };
+  h.storage.read = async (path) => {
+    if (!h.files.has(path)) throw Error('Not found: ' + path);
+    return read(path);
+  };
+  const first = h.ops.patch('a', ['a'], { note: 'One' });
+  const second = h.ops.patch('a', ['a'], { stars: 3 });
+  rename();
+  await Promise.all([first, second]);
+  assert.equal(h.read('moved').items[0].note, 'One');
+  assert.equal(h.read('moved').items[0].stars, 3);
+  assert.equal(h.files.has('a'), false);
+  await h.ops.undo();
+  assert.equal(h.read('moved').items[0].stars, undefined);
+});

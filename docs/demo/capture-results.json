@@ -1,7 +1,7 @@
 {
   "build": {
     "version": "1.4.3",
-    "pluginSha256": "00c19fc5ed2ab4dc880181cfc146e60cfc859743513a518590a89e8915df8731"
+    "pluginSha256": "4735d6e523c6f5867eb2fffc2a68136d6b7554abd9ecea1971b02c2dc366a293"
   },
   "platform": "Linux",
   "browser": "Chromium headless",
@@ -65,7 +65,7 @@
     {
       "scene": "batch-native",
       "passed": true,
-      "bytes": 195095
+      "bytes": 195122
     },
     {
       "scene": "marquee",
