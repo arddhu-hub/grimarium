@@ -45,3 +45,5 @@
 .ail .ail-card.is-selected .ail-card-check{background:var(--interactive-accent);border-color:var(--interactive-accent)}
 .ail .ail-batch-tags{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0}
 .ail .ail-batch-tags input{width:210px;max-width:100%;height:27px;font-size:var(--font-ui-small)}
+.ail-marquee{position:fixed;z-index:50;pointer-events:none;border:1px solid var(--interactive-accent);background:var(--background-modifier-hover);opacity:.7}
+.ail-grid.ail-box-selecting{user-select:none;cursor:crosshair}

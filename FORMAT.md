@@ -61,3 +61,7 @@ Selection mode and the tag draft are view-local transient state. No new catalog 
 ## Direct selection in 1.4.1
 
 Plain clicks toggle selection directly; there is no selection-mode state. The tag draft and busy flag remain transient view state. The batch tag container is not an HTML form: a button click and Enter call the same action, reading the current input. Deselecting the last card preserves its DOM identity until double-click detection completes. A double-click ensures the zoomed image is selected.
+
+## Conventional selection in 1.4.2
+
+Plain clicks replace the selection; Ctrl/Cmd toggles and Shift extends a visible-order range. Marquee starts only on empty grid space and passes selected IDs to the same transient view state. Its fixed overlay uses pointer capture plus document move/up listeners; no catalog writes occur during the gesture. The selection bar and inspector update on completion to avoid shifting card geometry during the drag. Modifiers add to the starting set. Image drag-start behavior is not intercepted. Listeners, timers and overlay are cleaned up when the view is rendered again or unloaded.

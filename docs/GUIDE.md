@@ -32,7 +32,7 @@ Choose **Mark detail**, drag a rectangle, enter a comment and select **Add to no
 
 ## Native Canvas boards
 
-Click the images to select them, or use Shift-click for a range, then **Board**. The generated native `.canvas` uses up to three references per row: image, text card with annotation/tags/source and a file node for the attached note, if any. **Create Canvas** does the same for one image.
+Use Ctrl/Cmd-click, Shift-click or a rectangle drag from empty space to select images, then **Board**. The generated native `.canvas` uses up to three references per row: image, text card with annotation/tags/source and a file node for the attached note, if any. **Create Canvas** does the same for one image.
 
 ![Fictional Canvas board](images/canvas.png)
 
@@ -58,8 +58,8 @@ Attached image notes appear as expandable children of their library in the File 
 
 ## Select images and apply tags together
 
-1. Click an image to select it.
-2. Click more images to add them; click again to remove an image. Check indicators show the selection in Mosaic, Grid and List. Ctrl/Cmd-click and Shift-click still work.
+1. Click an image to select only that image.
+2. Hold Ctrl/Cmd while clicking to add or remove images, or Shift to select a range. Drag from empty space for rectangle selection. Check indicators show the selection in Mosaic, Grid and List. Ctrl/Cmd-click and Shift-click still work.
 3. Type a tag in the selection bar. Existing tags are suggested; commas separate multiple tags.
 4. Press **Apply tags** or Enter. Tags are added to all selected references without replacing their existing tags, and any attached Markdown notes synchronize.
 

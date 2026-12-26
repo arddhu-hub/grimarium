@@ -53,3 +53,7 @@ Final 1.3.0 check: 47 Node tests pass. All six Ubuntu browser scenes pass, inclu
 ## 1.4.1 follow-up
 
 62 Node tests pass. `batch-native` uses trusted CDP mouse input, text insertion and Enter across Grid, Mosaic and List; checks persisted selected-only tags and attached Markdown; verifies last-card deselection does not replace the DOM node; and double-clicks an already-selected image to open zoom. Document-level form submission is blocked during this scenario. Earlier direct-handler browser checks are retained but no longer constitute the only validation of the Apply action. This does not establish native Obsidian compatibility or identify a specific native-host failure cause.
+
+## 1.4.2 follow-up
+
+64 Node tests cover rectangle intersection/reverse drags, additive versus replacement sets and zero-area cards. The simulated plugin host verifies plain/Ctrl/Shift semantics. Trusted CDP input checks these modifiers plus persisted bulk tags in Grid, Mosaic and List. The `marquee` scenario performs actual blank-area drags, checks exactly the first two intersecting records, checks Ctrl-additive preservation of another selected record, and verifies overlay removal in all three modes. Native Obsidian and external drag destinations are not controlled by these tests.

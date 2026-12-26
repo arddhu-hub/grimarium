@@ -60,7 +60,7 @@ O plugin salva um PNG separado e acrescenta a imagem e o comentário ao final da
 
 ## Fazer uma prancha no Canvas
 
-Clique diretamente nas imagens desejadas para selecionar ou desmarcar. Ctrl/clique (Cmd no macOS) também alterna a seleção, e Shift/clique seleciona um intervalo. Clique em **Prancha** na barra da seleção. O plugin cria um Canvas com até três referências por fileira, cada uma com imagem, cartão de comentário/tags/origem e um nó da nota anexada quando houver.
+Clique simples seleciona uma imagem; use Ctrl/Cmd, Shift ou retângulo a partir da área vazia para selecionar várias. Ctrl/clique (Cmd no macOS) também alterna a seleção, e Shift/clique seleciona um intervalo. Clique em **Prancha** na barra da seleção. O plugin cria um Canvas com até três referências por fileira, cada uma com imagem, cartão de comentário/tags/origem e um nó da nota anexada quando houver.
 
 ![Prancha fictícia com referências e notas](images/canvas.png)
 
@@ -100,8 +100,8 @@ As notas anexadas aparecem como filhas expansíveis da biblioteca no explorador.
 
 ## Selecionar e aplicar tags em lote
 
-1. Clique em uma imagem para selecionar.
-2. Clique nas outras imagens; outro clique retira uma imagem da seleção. Os indicadores funcionam em Mosaico, Grade e Lista. Ctrl/clique e Shift/clique continuam disponíveis.
+1. Clique em uma imagem para selecionar apenas ela.
+2. Use Ctrl/Cmd para adicionar ou remover, Shift para intervalos ou arraste a partir da área vazia para selecionar por retângulo. Os indicadores funcionam em Mosaico, Grade e Lista. Ctrl/clique e Shift/clique continuam disponíveis.
 3. Digite uma tag no campo da barra de seleção. Tags existentes aparecem nas sugestões; separe várias tags por vírgula.
 4. Pressione **Aplicar tags** ou Enter. As tags são acrescentadas a todas as selecionadas, mantendo as anteriores e sincronizando as notas Markdown anexadas.
 

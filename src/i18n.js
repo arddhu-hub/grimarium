@@ -280,6 +280,13 @@ Documentação	Documentation
 Guia em português e inglês, demonstração pública fictícia, histórico e notas de versão detalhadas.	English and Portuguese guides, a public fictional demo, changelog and detailed release notes.`;
 const en=Object.fromEntries(pairs.split('\n').map(line=>line.split('\t')));
 Object.assign(en,{
+ "Seleção convencional e por retângulo":"Conventional and rectangle selection",
+ "Clique simples seleciona uma imagem; Ctrl, Shift ou retângulo selecionam várias.":"Plain click selects one image; Ctrl, Shift or a rectangle select multiple.",
+ "Clique e modificadores":"Click and modifiers",
+ "Ctrl ou Cmd adiciona e remove imagens; Shift seleciona um intervalo.":"Ctrl or Cmd adds and removes images; Shift selects a range.",
+ "Seleção por retângulo":"Rectangle selection",
+ "Clique e arraste a partir de uma área vazia da biblioteca. Arrastar a própria imagem mantém a inserção em notas e Canvas.":"Click and drag from empty library space. Dragging the image itself still inserts it into notes and Canvas.",
+
  "Seleção direta":"Direct selection",
  "Clique nas imagens para selecionar e aplique tags por botão ou Enter.":"Click images to select them and apply tags by button or Enter.",
  "Sem modo de seleção":"No selection mode",

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.2 — 2026-12-26
+
+- Restore ordinary single-image click selection, Ctrl/Cmd toggles and Shift ranges.
+- Add replacement/additive marquee selection from empty gallery space.
+- Preserve native image dragging, bulk tags and zoom interactions.
+
+
 ## 1.4.1 — 2026-12-26
 
 - Remove the separate selection mode; plain clicks toggle selection directly.

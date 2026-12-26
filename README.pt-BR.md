@@ -12,7 +12,7 @@ Guarde imagens como arquivos reais do vault, organize um catálogo visual, desen
 
 ## Novidades da 1.4
 
-Clique diretamente nas imagens para selecionar ou desmarcar, sem ativar um modo antes. Digite uma tag na barra da seleção e pressione **Aplicar tags** ou Enter. As tags anteriores são mantidas, as notas anexadas são sincronizadas e um único Desfazer reverte a operação. Tags existentes aparecem nas sugestões; vírgulas permitem aplicar várias tags de uma vez.
+Clique simples seleciona uma imagem; Ctrl/clique adiciona ou remove e Shift/clique seleciona um intervalo. Arraste a partir da área vazia para selecionar por retângulo. Digite uma tag na barra da seleção e pressione **Aplicar tags** ou Enter. As tags anteriores são mantidas, as notas anexadas são sincronizadas e um único Desfazer reverte a operação. Tags existentes aparecem nas sugestões; vírgulas permitem aplicar várias tags de uma vez.
 
 ![Tags em lote em uma demonstração fictícia](docs/images/batch-tags.png)
 

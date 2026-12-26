@@ -9,6 +9,7 @@ const Desktop=require('./desktop');
 const N=require('./notes');
 const {LibraryTree}=require('./explorer');
 const Creation=require('./creation');
+const Selection=require('./selection');
 const NEWS=require('./news');
 const I18N=require('./i18n');
 const t=value=>I18N.translate(value);
@@ -57,6 +58,7 @@ class LibraryView extends TextFileView{
  setViewData(text){try{this.catalogData=C.parseCatalog(text);this.error=null;}catch(e){this.error=e.message;this.catalogData=null;}if(this.root)this.render();}
  clear(){this.catalogData=null;this.root?.empty();}
  async onOpen(){
+  this.register(()=>this.marqueeCleanup?.());
   this.root=this.contentEl;this.plugin.watchWindow?.(this.root.ownerDocument?.defaultView);this.root.addClass('ail');this.render();
   const Observer=this.root.ownerDocument?.defaultView?.ResizeObserver;
   if(Observer){let previous=0;const observer=new Observer(entries=>{const width=entries[0]?.contentRect.width;if(width!==previous){previous=width;this.layoutMosaic();}});observer.observe(this.root);this.register(()=>observer.disconnect());}
@@ -77,6 +79,7 @@ class LibraryView extends TextFileView{
  }
 
  render(){
+   this.marqueeCleanup?.();
   this.root.empty();if(!this.catalogData){this.root.createEl('p',{text:this.error||t('Abrindo catálogo…')});return;}
   const bar=this.root.createDiv('ail-toolbar');
   const search=bar.createEl('input',{type:'search',placeholder:t('Buscar nome, anotações, tags, origem ou vínculos')});search.value=this.query;search.oninput=()=>{this.query=search.value;this.renderGrid();};
@@ -99,6 +102,7 @@ class LibraryView extends TextFileView{
   if(this.showTrash){const trashBar=this.root.createDiv('ail-trash-banner');trashBar.createSpan({text:t('Lixeira · os arquivos originais estão preservados')});button(trashBar,t('Voltar à biblioteca'),()=>{this.showTrash=false;this.clearSelection();this.render();});}
   this.selectionBar=this.root.createDiv('ail-selection-bar');
   const body=this.root.createDiv('ail-body');this.grid=body.createDiv('ail-grid');this.grid.onclick=e=>{if(!e.target.closest('.ail-card'))this.clearSelection();};this.applySize();this.renderGrid();if(this.selectedId)this.showDetail(false);
+  this.marqueeCleanup=Selection.install(this.grid,{getIds:()=>this.selectedIds,change:ids=>{this.selectedIds=ids;this.updateSelectionCards();},finish:ids=>{this.selectedIds=ids;this.selectedId=[...ids].at(-1)||null;this.selectionAnchor=this.selectedId;this.paintSelectionBar();if(this.selectedId)this.showDetail().catch(error=>new Notice(error.message));else this.clearSelection(true);}});
  }
  applySize(){this.root.style.setProperty('--ail-size',this.catalogData.display.thumbnailSize+'px');this.layoutMosaic();}
  layoutMosaic(){
@@ -182,7 +186,7 @@ class LibraryView extends TextFileView{
  selectedItems(){return this.catalogData.items.filter(i=>this.selectedIds.has(i.id));}
  selectItem(item,event={},card){
    if(event.detail>1)return;
-   this.selectedIds=O.selectIds(this.selectedIds,item.id,this.visibleItems(),{toggle:true,range:event.shiftKey,anchor:this.selectionAnchor});
+   this.selectedIds=O.selectIds(this.selectedIds,item.id,this.visibleItems(),{toggle:!!(event.ctrlKey||event.metaKey),range:event.shiftKey,anchor:this.selectionAnchor});
   if(!event.shiftKey)this.selectionAnchor=item.id;
   this.selectedId=this.selectedIds.has(item.id)?item.id:[...this.selectedIds].at(-1)||null;
   // Keep cards alive between clicks so native double-click detection works.

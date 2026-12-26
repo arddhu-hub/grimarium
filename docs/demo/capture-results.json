@@ -6,62 +6,67 @@
     {
       "scene": "gallery",
       "passed": true,
-      "bytes": 182299
+      "bytes": 182368
     },
     {
       "scene": "note",
       "passed": true,
-      "bytes": 116787
+      "bytes": 116859
     },
     {
       "scene": "crop",
       "passed": true,
-      "bytes": 107620
+      "bytes": 107682
     },
     {
       "scene": "canvas",
       "passed": true,
-      "bytes": 137293
+      "bytes": 137362
     },
     {
       "scene": "list",
       "passed": true,
-      "bytes": 151040
+      "bytes": 151105
     },
     {
       "scene": "crop-save",
       "passed": true,
-      "bytes": 190774
+      "bytes": 190844
     },
     {
       "scene": "detail-drag",
       "passed": true,
-      "bytes": 191252
+      "bytes": 191321
     },
     {
       "scene": "detail-missing",
       "passed": true,
-      "bytes": 193225
+      "bytes": 193295
     },
     {
       "scene": "folder-index",
       "passed": true,
-      "bytes": 192644
+      "bytes": 192715
     },
     {
       "scene": "batch-tags",
       "passed": true,
-      "bytes": 194708
+      "bytes": 194779
     },
     {
       "scene": "zoom-copy",
       "passed": true,
-      "bytes": 71085
+      "bytes": 71143
     },
     {
       "scene": "batch-native",
       "passed": true,
-      "bytes": 193183
+      "bytes": 193287
+    },
+    {
+      "scene": "marquee",
+      "passed": true,
+      "bytes": 154236
     }
   ]
 }

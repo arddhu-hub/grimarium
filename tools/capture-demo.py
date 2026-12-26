@@ -32,11 +32,11 @@ with tempfile.TemporaryDirectory(prefix='grimarium-demo-') as profile:
     if time.monotonic()>deadline:raise RuntimeError('Demo readiness timeout: '+scene)
     time.sleep(.1)
    if scene=='batch-native':
-    def click(selector,count=1):
+    def click(selector,count=1,modifiers=0):
      point=client.evaluate("(()=>{const el=document.querySelector("+json.dumps(selector)+");el.scrollIntoView({block:'nearest'});const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()")
      client.call('Input.dispatchMouseEvent',{'type':'mouseMoved',**point})
-     client.call('Input.dispatchMouseEvent',{'type':'mousePressed','button':'left','clickCount':count,**point})
-     client.call('Input.dispatchMouseEvent',{'type':'mouseReleased','button':'left','clickCount':count,**point})
+     client.call('Input.dispatchMouseEvent',{'type':'mousePressed','button':'left','clickCount':count,'modifiers':modifiers,**point})
+     client.call('Input.dispatchMouseEvent',{'type':'mouseReleased','button':'left','clickCount':count,'modifiers':modifiers,**point})
     def check(expression,message):
      deadline=time.monotonic()+15
      while not client.evaluate(expression):
@@ -45,11 +45,15 @@ with tempfile.TemporaryDirectory(prefix='grimarium-demo-') as profile:
     for mode in ['grid','mosaic','list']:
      client.evaluate("demoView.clearSelection();demoView.catalogData.display.viewMode="+json.dumps(mode)+";demoView.renderGrid()")
      click('[data-item-id="demo-image-0"]');click('[data-item-id="demo-image-1"]')
-     check('demoView.selectedIds.size===2','Real clicks did not select two references in '+mode)
+     check("demoView.selectedIds.size===1&&demoView.selectedIds.has('demo-image-1')",'Plain click added instead of replacing in '+mode)
+     click('[data-item-id="demo-image-0"]',modifiers=2)
+     check('demoView.selectedIds.size===2','Ctrl click did not add in '+mode)
      client.evaluate("window.nativeFirst=document.querySelector('[data-item-id=\"demo-image-0\"]')")
-     click('[data-item-id="demo-image-1"]');click('[data-item-id="demo-image-0"]')
-     check('demoView.selectedIds.size===0&&nativeFirst.isConnected','Deselecting the last card replaced the clicked element in '+mode)
-     click('[data-item-id="demo-image-0"]');click('[data-item-id="demo-image-1"]')
+     click('[data-item-id="demo-image-1"]',modifiers=2);click('[data-item-id="demo-image-0"]',modifiers=2)
+     check('demoView.selectedIds.size===0&&nativeFirst.isConnected','Ctrl deselection replaced the clicked element in '+mode)
+     click('[data-item-id="demo-image-0"]');click('[data-item-id="demo-image-2"]',modifiers=8)
+     check('demoView.selectedIds.size===3','Shift range failed in '+mode)
+     click('[data-item-id="demo-image-0"]');click('[data-item-id="demo-image-1"]',modifiers=2)
      click('.ail-batch-tags input');client.call('Input.insertText',{'text':'native-'+mode})
      if mode=='list':
       client.call('Input.dispatchKeyEvent',{'type':'keyDown','key':'Enter','code':'Enter','windowsVirtualKeyCode':13})
@@ -63,6 +67,22 @@ with tempfile.TemporaryDirectory(prefix='grimarium-demo-') as profile:
     check("!!document.querySelector('.ail-lightbox')",'Double-click stopped opening zoom after direct selection')
     client.call('Input.dispatchKeyEvent',{'type':'keyDown','key':'Escape','code':'Escape','windowsVirtualKeyCode':27})
     client.call('Input.dispatchKeyEvent',{'type':'keyUp','key':'Escape','code':'Escape','windowsVirtualKeyCode':27})
+   if scene=='marquee':
+    def drag_box(modifiers=0):
+     box=client.evaluate("(()=>{const g=demoView.grid.getBoundingClientRect(),a=document.querySelector('[data-item-id=\"demo-image-0\"]').getBoundingClientRect(),b=document.querySelector('[data-item-id=\"demo-image-1\"]').getBoundingClientRect();return {x:g.left+2,y:a.top+2,ex:Math.min(b.right-2,g.right-16),ey:b.bottom-2}})()")
+     start={'x':box['x'],'y':box['y']};end={'x':box['ex'],'y':box['ey']}
+     client.call('Input.dispatchMouseEvent',{'type':'mouseMoved',**start})
+     client.call('Input.dispatchMouseEvent',{'type':'mousePressed','button':'left','clickCount':1,'modifiers':modifiers,**start})
+     client.call('Input.dispatchMouseEvent',{'type':'mouseMoved','button':'left','buttons':1,'modifiers':modifiers,**end})
+     client.call('Input.dispatchMouseEvent',{'type':'mouseReleased','button':'left','clickCount':1,'modifiers':modifiers,**end})
+    for mode in ['grid','mosaic','list']:
+     client.evaluate("demoView.clearSelection();demoView.catalogData.display.viewMode="+json.dumps(mode)+";demoView.renderGrid();demoView.grid.scrollTop=0;demoView.grid.scrollLeft=0")
+     drag_box()
+     if not client.evaluate("demoView.selectedIds.size===2&&demoView.selectedIds.has('demo-image-0')&&demoView.selectedIds.has('demo-image-1')"):raise RuntimeError('Marquee selected incorrect references in '+mode)
+     client.evaluate("demoView.selectedIds=new Set(['demo-image-5']);demoView.updateSelectionCards()")
+     drag_box(modifiers=2)
+     if not client.evaluate("demoView.selectedIds.size===3&&demoView.selectedIds.has('demo-image-5')"):raise RuntimeError('Ctrl marquee did not preserve existing selection in '+mode)
+     if client.evaluate("!!document.querySelector('.ail-marquee')"):raise RuntimeError('Marquee overlay remained after release')
    if scene in ['detail-drag','detail-missing']:
     rect=client.evaluate("(()=>{const r=document.querySelector('.ail-crop-stage').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()")
     start={'x':rect['x']+rect['w']*.28,'y':rect['y']+rect['h']*.16}

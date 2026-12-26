@@ -1163,9 +1163,38 @@ function board(items,uuid,t=value=>value){
 module.exports={cropRect,board};
 
 return module.exports;})();
+const Selection=(()=>{const module={exports:{}};
+// AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
+function rectangle(a,b){return {left:Math.min(a.x,b.x),top:Math.min(a.y,b.y),right:Math.max(a.x,b.x),bottom:Math.max(a.y,b.y)};}
+function hitIds(cards,box,base=[],additive=false){const ids=new Set(additive?base:[]);for(const {id,rect}of cards)if(rect.width!==0&&rect.height!==0&&rect.right>box.left&&rect.left<box.right&&rect.bottom>box.top&&rect.top<box.bottom)ids.add(id);return ids;}
+function install(grid,{getIds,change,finish}){
+ const doc=grid?.ownerDocument,win=doc?.defaultView;if(!doc?.addEventListener||!win)return ()=>{};
+ let drag=null,overlay=null,suppress=false,timer;
+ const point=e=>{const r=grid.getBoundingClientRect();return {x:Math.max(r.left,Math.min(r.right,e.clientX)),y:Math.max(r.top,Math.min(r.bottom,e.clientY))};};
+ const remove=()=>{overlay?.remove();overlay=null;grid.classList.remove('ail-box-selecting');};
+ const move=e=>{if(!drag||e.pointerId!==drag.pointer)return;const end=point(e);if(!drag.active&&Math.hypot(end.x-drag.start.x,end.y-drag.start.y)<5)return;
+  drag.active=true;e.preventDefault();grid.classList.add('ail-box-selecting');const box=rectangle(drag.start,end);
+  if(!overlay){overlay=doc.createElement('div');overlay.className='ail-marquee';overlay.setAttribute('aria-hidden','true');doc.body.appendChild(overlay);}
+  Object.assign(overlay.style,{left:box.left+'px',top:box.top+'px',width:box.right-box.left+'px',height:box.bottom-box.top+'px'});
+  const cards=[...grid.querySelectorAll('.ail-card[data-item-id]')].map(card=>({id:card.getAttribute('data-item-id'),rect:card.getBoundingClientRect()}));
+  drag.ids=hitIds(cards,box,drag.base,drag.additive);change(new Set(drag.ids));
+ };
+ const end=(e,cancel=false)=>{if(!drag||e&&e.pointerId!==drag.pointer)return;const state=drag;if(state.active&&!cancel&&e)move(e);drag=null;remove();try{grid.releasePointerCapture(state.pointer);}catch{}
+  if(state.active){if(cancel)change(new Set(state.base));else{suppress=true;win.clearTimeout(timer);timer=win.setTimeout(()=>{suppress=false;},0);}finish(new Set(cancel?state.base:state.ids));}
+ };
+ const down=e=>{if(e.button!==0||drag||e.target.closest('.ail-card,.ail-list-header,button,input,textarea,a'))return;const r=grid.getBoundingClientRect();if(e.clientX>=r.left+grid.clientWidth||e.clientY>=r.top+grid.clientHeight)return;
+  drag={pointer:e.pointerId,start:point(e),base:[...getIds()],additive:e.ctrlKey||e.metaKey||e.shiftKey,active:false,ids:new Set()};try{grid.setPointerCapture(e.pointerId);}catch{}
+ };
+ const up=e=>end(e),cancel=e=>end(e,true),blur=()=>end(null,true),click=e=>{if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false;}};
+ grid.addEventListener('pointerdown',down);grid.addEventListener('click',click,true);doc.addEventListener('pointermove',move,{passive:false});doc.addEventListener('pointerup',up,true);doc.addEventListener('pointercancel',cancel,true);win.addEventListener('blur',blur);
+ return ()=>{drag=null;remove();win.clearTimeout(timer);grid.removeEventListener('pointerdown',down);grid.removeEventListener('click',click,true);doc.removeEventListener('pointermove',move);doc.removeEventListener('pointerup',up,true);doc.removeEventListener('pointercancel',cancel,true);win.removeEventListener('blur',blur);};
+}
+module.exports={rectangle,hitIds,install};
+
+return module.exports;})();
 const NEWS=(()=>{const module={exports:{}};
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
-module.exports={version:'1.4.1',title:'Sele\u00e7\u00e3o direta',summary:'Clique nas imagens para selecionar e aplique tags por bot\u00e3o ou Enter.',items:[['Sem modo de sele\u00e7\u00e3o', 'Clique para selecionar ou desmarcar. O duplo clique continua abrindo o zoom.'], ['Aplica\u00e7\u00e3o expl\u00edcita de tags', 'O bot\u00e3o Aplicar tags e a tecla Enter executam a mesma a\u00e7\u00e3o, sem depender do envio de formul\u00e1rio.']],guide:'https://github.com/arddhu-hub/grimarium/blob/main/docs/GUIDE.pt-BR.md',releases:'https://github.com/arddhu-hub/grimarium/releases'};
+module.exports={version:'1.4.2',title:'Sele\u00e7\u00e3o convencional e por ret\u00e2ngulo',summary:'Clique simples seleciona uma imagem; Ctrl, Shift ou ret\u00e2ngulo selecionam v\u00e1rias.',items:[['Clique e modificadores', 'Ctrl ou Cmd adiciona e remove imagens; Shift seleciona um intervalo.'], ['Sele\u00e7\u00e3o por ret\u00e2ngulo', 'Clique e arraste a partir de uma \u00e1rea vazia da biblioteca. Arrastar a pr\u00f3pria imagem mant\u00e9m a inser\u00e7\u00e3o em notas e Canvas.']],guide:'https://github.com/arddhu-hub/grimarium/blob/main/docs/GUIDE.pt-BR.md',releases:'https://github.com/arddhu-hub/grimarium/releases'};
 
 return module.exports;})();
 const I18N=(()=>{const module={exports:{}};
@@ -1451,6 +1480,13 @@ Documenta\u00e7\u00e3o	Documentation
 Guia em portugu\u00eas e ingl\u00eas, demonstra\u00e7\u00e3o p\u00fablica fict\u00edcia, hist\u00f3rico e notas de vers\u00e3o detalhadas.	English and Portuguese guides, a public fictional demo, changelog and detailed release notes.`;
 const en=Object.fromEntries(pairs.split('\n').map(line=>line.split('\t')));
 Object.assign(en,{
+ "Sele\u00e7\u00e3o convencional e por ret\u00e2ngulo":"Conventional and rectangle selection",
+ "Clique simples seleciona uma imagem; Ctrl, Shift ou ret\u00e2ngulo selecionam v\u00e1rias.":"Plain click selects one image; Ctrl, Shift or a rectangle select multiple.",
+ "Clique e modificadores":"Click and modifiers",
+ "Ctrl ou Cmd adiciona e remove imagens; Shift seleciona um intervalo.":"Ctrl or Cmd adds and removes images; Shift selects a range.",
+ "Sele\u00e7\u00e3o por ret\u00e2ngulo":"Rectangle selection",
+ "Clique e arraste a partir de uma \u00e1rea vazia da biblioteca. Arrastar a pr\u00f3pria imagem mant\u00e9m a inser\u00e7\u00e3o em notas e Canvas.":"Click and drag from empty library space. Dragging the image itself still inserts it into notes and Canvas.",
+
  "Sele\u00e7\u00e3o direta":"Direct selection",
  "Clique nas imagens para selecionar e aplique tags por bot\u00e3o ou Enter.":"Click images to select them and apply tags by button or Enter.",
  "Sem modo de sele\u00e7\u00e3o":"No selection mode",
@@ -1545,6 +1581,7 @@ class LibraryView extends TextFileView{
  setViewData(text){try{this.catalogData=C.parseCatalog(text);this.error=null;}catch(e){this.error=e.message;this.catalogData=null;}if(this.root)this.render();}
  clear(){this.catalogData=null;this.root?.empty();}
  async onOpen(){
+  this.register(()=>this.marqueeCleanup?.());
   this.root=this.contentEl;this.plugin.watchWindow?.(this.root.ownerDocument?.defaultView);this.root.addClass('ail');this.render();
   const Observer=this.root.ownerDocument?.defaultView?.ResizeObserver;
   if(Observer){let previous=0;const observer=new Observer(entries=>{const width=entries[0]?.contentRect.width;if(width!==previous){previous=width;this.layoutMosaic();}});observer.observe(this.root);this.register(()=>observer.disconnect());}
@@ -1565,6 +1602,7 @@ class LibraryView extends TextFileView{
  }
 
  render(){
+   this.marqueeCleanup?.();
   this.root.empty();if(!this.catalogData){this.root.createEl('p',{text:this.error||t('Abrindo cat\u00e1logo\u2026')});return;}
   const bar=this.root.createDiv('ail-toolbar');
   const search=bar.createEl('input',{type:'search',placeholder:t('Buscar nome, anota\u00e7\u00f5es, tags, origem ou v\u00ednculos')});search.value=this.query;search.oninput=()=>{this.query=search.value;this.renderGrid();};
@@ -1587,6 +1625,7 @@ class LibraryView extends TextFileView{
   if(this.showTrash){const trashBar=this.root.createDiv('ail-trash-banner');trashBar.createSpan({text:t('Lixeira \u00b7 os arquivos originais est\u00e3o preservados')});button(trashBar,t('Voltar \u00e0 biblioteca'),()=>{this.showTrash=false;this.clearSelection();this.render();});}
   this.selectionBar=this.root.createDiv('ail-selection-bar');
   const body=this.root.createDiv('ail-body');this.grid=body.createDiv('ail-grid');this.grid.onclick=e=>{if(!e.target.closest('.ail-card'))this.clearSelection();};this.applySize();this.renderGrid();if(this.selectedId)this.showDetail(false);
+  this.marqueeCleanup=Selection.install(this.grid,{getIds:()=>this.selectedIds,change:ids=>{this.selectedIds=ids;this.updateSelectionCards();},finish:ids=>{this.selectedIds=ids;this.selectedId=[...ids].at(-1)||null;this.selectionAnchor=this.selectedId;this.paintSelectionBar();if(this.selectedId)this.showDetail().catch(error=>new Notice(error.message));else this.clearSelection(true);}});
  }
  applySize(){this.root.style.setProperty('--ail-size',this.catalogData.display.thumbnailSize+'px');this.layoutMosaic();}
  layoutMosaic(){
@@ -1670,7 +1709,7 @@ class LibraryView extends TextFileView{
  selectedItems(){return this.catalogData.items.filter(i=>this.selectedIds.has(i.id));}
  selectItem(item,event={},card){
    if(event.detail>1)return;
-   this.selectedIds=O.selectIds(this.selectedIds,item.id,this.visibleItems(),{toggle:true,range:event.shiftKey,anchor:this.selectionAnchor});
+   this.selectedIds=O.selectIds(this.selectedIds,item.id,this.visibleItems(),{toggle:!!(event.ctrlKey||event.metaKey),range:event.shiftKey,anchor:this.selectionAnchor});
   if(!event.shiftKey)this.selectionAnchor=item.id;
   this.selectedId=this.selectedIds.has(item.id)?item.id:[...this.selectedIds].at(-1)||null;
   // Keep cards alive between clicks so native double-click detection works.
