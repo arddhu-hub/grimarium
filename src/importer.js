@@ -75,16 +75,17 @@ module.exports = {
   },
 
   async importFile(file, source = { pageUrl: '', imageUrl: '' }, target = this.file) {
-    if (!target || (target === this.file && !this.catalogData)) throw Error(t('Abra um catálogo válido'));
+    if (!target) throw Error(t('Abra um catálogo válido'));
     const bytes = await file.arrayBuffer(),
       ext = D.extension(bytes);
     const name = file.name.replace(/\.(png|jpe?g|jfif|gif|webp|bmp)$/i, '') + '.' + ext;
     const hash = createHash('sha256').update(Buffer.from(bytes)).digest('hex');
-    const catalog =
-      target === this.file ? this.catalogData : C.parseCatalog(await this.app.vault.read(target));
+    // While a tab changes files the view is empty; the catalog on disk is always available.
+    const shown = () => target === this.file && !!this.catalogData;
+    const catalog = shown() ? this.catalogData : C.parseCatalog(await this.app.vault.read(target));
     const duplicate = await this.duplicateOf(bytes, hash, catalog.items);
     if (duplicate) {
-      if (target === this.file) await this.focusItem(duplicate);
+      if (shown()) await this.focusItem(duplicate);
       new Notice(
         t('Imagem já existente') + (duplicate.trashed ? t(' na lixeira') : '') + ': ' + duplicate.name,
       );

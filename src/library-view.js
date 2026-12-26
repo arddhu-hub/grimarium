@@ -91,7 +91,7 @@ class LibraryView extends TextFileView {
     this.catalogData = null;
     this.rawText = null;
     this.grid = null;
-    await this.plugin.releasePanels(this);
+    await this.plugin.releasePanels(this, true);
   }
 
   async onOpen() {
@@ -524,10 +524,10 @@ class LibraryView extends TextFileView {
     else this.renderDetail();
   }
 
-  clearSelection() {
+  clearSelection(leaving = false) {
     this.selectedId = null;
     this.selectedIds = new Set();
-    this.plugin.releasePanels(this).catch((e) => new Notice(e.message));
+    this.plugin.releasePanels(this, leaving).catch((e) => new Notice(e.message));
     this.updateSelectionCards();
     this.paintSelectionBar();
   }

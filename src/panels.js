@@ -53,11 +53,12 @@ const PanelHost = {
     let leaf = ws.getLeavesOfType(ACTIONS).find(here);
     if (!leaf && reveal) {
       let previous = CREATED;
-      leaf = ws.getLeavesOfType('file-properties').find(here);
+      const inspector = ws.getLeavesOfType(INSPECTOR).find(here);
+      if (!inspector) return null;
+      // A tab beside the inspector would hide it, so only a separate Properties pane is borrowed.
+      leaf = ws.getLeavesOfType('file-properties').find((l) => here(l) && l.parent !== inspector.parent);
       if (leaf) previous = leaf.getViewState();
       else {
-        const inspector = ws.getLeavesOfType(INSPECTOR).find(here);
-        if (!inspector) return null;
         leaf = ws.createLeafBySplit(inspector, 'horizontal', false);
       }
       await leaf.setViewState({ type: ACTIONS, active: false, state: { previous } });
@@ -70,9 +71,9 @@ const PanelHost = {
   },
 
   // Returns the pane to what it showed before Grimarium used it.
-  async restorePane(leaf) {
+  async restorePane(leaf, leaving = true) {
     const previous = leaf.view.previous ?? leaf.getViewState().state?.previous;
-    if (previous === CREATED) return;
+    if (previous === CREATED) return leaving ? leaf.detach() : undefined;
     if (previous) return leaf.setViewState(previous);
     // Panes taken over by versions before 1.4.3 did not record what they replaced.
     if (!this.app.workspace.getLeavesOfType('file-properties').length)
@@ -84,8 +85,8 @@ const PanelHost = {
       if (!leaf.view.libraryOwner) await this.restorePane(leaf);
   },
 
-  // The library no longer has a selected image, or was closed.
-  async releasePanels(owner) {
+  // The library no longer has a selected image or, when `leaving`, is not in use anymore.
+  async releasePanels(owner, leaving = false) {
     if (this.inspectorOwner === owner) {
       this.inspectorOwner = null;
       owner.detail?.empty();
@@ -95,9 +96,9 @@ const PanelHost = {
     owner.actionsEl = null;
     for (const leaf of this.app.workspace.getLeavesOfType(ACTIONS)) {
       if (leaf.view.libraryOwner !== owner) continue;
-      leaf.view.libraryOwner = null;
+      if (leaving) leaf.view.libraryOwner = null;
       leaf.view.contentEl?.empty();
-      await this.restorePane(leaf);
+      await this.restorePane(leaf, leaving);
     }
   },
 
@@ -129,7 +130,7 @@ const PanelHost = {
       for (const leaf of leaves) {
         const owner = leaf.view.libraryOwner;
         leaf.view.libraryOwner = null;
-        if (owner) owner.clearSelection();
+        if (owner) owner.clearSelection(true);
       }
       if (leaves[0].getRoot?.()?.collapsed) return; // Never reopen a sidebar the user closed.
       const outline = workspace.getLeavesOfType('outline').find(here);

@@ -266,15 +266,21 @@ async function createHost({ items = 3, notes = 0, language = 'en', files = {}, d
         if (leaf.view.load) await leaf.view.load(file);
         workspace.events['active-leaf-change']?.(leaf);
       },
+      // The view leaves the leaf and is unloaded before its file is, as in the real close().
       async close() {
-        if (leaf.view?.file) await leaf.view.onUnloadFile(leaf.view.file);
-        if (leaf.view) leaf.view.file = null;
-        leaf.view?.unload?.();
-        leaf.view?.containerEl?.remove();
+        const { view } = leaf;
+        leaf.view = null;
+        view?.containerEl?.remove();
+        view?.unload?.();
+        if (view?.file) {
+          const { file } = view;
+          await view.onUnloadFile(file);
+          view.file = null;
+        }
       },
       async detach() {
-        await leaf.close();
         leaves.splice(leaves.indexOf(leaf), 1);
+        await leaf.close();
       },
     };
     leaves.push(leaf);

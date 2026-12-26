@@ -62,6 +62,10 @@ test('imports stay in the library that received them after the tab moves on', as
   await importing;
   assert.equal(h.catalog().items.length, 9);
   assert.equal(h.catalog('Other.imagelib').items.length, 0);
+  // Also while the view is between two files.
+  view.catalogData = null;
+  await view.importFile(picture('late.png', 99), undefined, view.file);
+  assert.equal(h.catalog('Other.imagelib').items.at(-1).name, 'late.png');
 });
 
 test('import deduplicates by content, stores real files and trusts the signature, not the name', async () => {
@@ -398,6 +402,24 @@ test('disabling the plugin restores the pane and removes explorer changes', asyn
   await tick(10);
   assert.equal(properties.state.type, 'file-properties');
   assert.equal(h.plugin.libraryTree.documents.size, 0);
+});
+
+test('actions never hide the inspector behind a shared tab group', async () => {
+  const h = await createHost();
+  const properties = h.createLeaf(h.workspace.rightSplit);
+  await properties.setViewState({ type: 'file-properties' });
+  h.workspace.getRightLeaf = () =>
+    Object.assign(h.createLeaf(h.workspace.rightSplit), { parent: properties.parent });
+  const view = await h.open();
+  h.click(h.card(0));
+  await tick(10);
+  assert.equal(properties.state.type, 'file-properties');
+  assert.equal(h.workspace.getLeavesOfType('arddhu-image-actions').length, 1);
+  view.clearSelection();
+  await tick(5);
+  assert.equal(h.workspace.getLeavesOfType('arddhu-image-actions').length, 1);
+  await view.leaf.detach();
+  assert.equal(h.workspace.getLeavesOfType('arddhu-image-actions').length, 0);
 });
 
 test('a pane left behind by an earlier session is returned at startup', async () => {
