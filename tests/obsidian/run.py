@@ -238,8 +238,8 @@ def imports():
 
 
 def load():
-    build(300, 60, 8000); o = start(); o.quit()
-    o = Obs(VAULT, fresh=False); time.sleep(4)
+    build(300, 60, 8000); o = start(); time.sleep(4); o.quit()  # Community plugins stay enabled only once stored.
+    o = Obs(VAULT, fresh=False); o.wait('!!app.plugins.plugins.grimarium'); time.sleep(2)
     o.openlib(); time.sleep(1)
     print('     vault files', o.ev('app.vault.getFiles().length'))
     r = o.js(f"const v={V},ids=v.catalogData.items.slice(0,50).map(i=>i.id);let w=0;const p=app.vault.process;app.vault.process=function(f){{if(f.extension==='imagelib')w++;return p.apply(this,arguments)}};const t=performance.now();await v.applyBatchTags('lote',false,ids);const ms=Math.round(performance.now()-t);await v.applyBatchTags('dois',false,ids);await sleep(1500);return {{ms,w}}")

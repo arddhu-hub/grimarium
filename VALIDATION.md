@@ -1,4 +1,21 @@
-# 1.0 validation
+# Validation
+
+## 1.4.3
+
+Two independent layers check the built `dist/main.js`:
+
+- **108 Node tests.** Modules, plus the whole plugin on a real DOM implementation with a host that copies the behavior behind past defects: saving on close, rename bursts, creation events while loading and tabs that are not loaded.
+- **`tests/obsidian`: installed Obsidian 1.15.1 for Linux** with a fictional vault and real pointer and keyboard events. It covers unreadable catalogs, renames, typing during synchronization, selection, rectangle, double-click, dragging into notes and Canvas, copying from zoom to the system clipboard, side panes across restart and unload, the explorer, imports and a vault with 8,662 files.
+
+The 13 fictional browser scenes also pass on this build; `docs/demo/capture-results.json` records its version and hash.
+
+**Not covered:** Windows and macOS, third-party themes and folder-note plugins, dragging from external browsers, revealing files in the system explorer, and two computers editing the same library.
+
+# Earlier releases
+
+These notes were written for each release and describe only that version.
+
+## 1.0 validation
 
 1.0.1: thirteen local tests pass, including full license/credit notices embedded in main.js, consistent manifest/lockfile versions and absence of important CSS overrides. CI installs from lockfile and verifies main.js/styles.css provenance attestations before creating a release. Community behavior detections for vault enumeration and clipboard writes are disclosed rather than hidden.
 

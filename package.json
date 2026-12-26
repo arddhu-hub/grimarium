@@ -5,7 +5,7 @@
   "license": "AGPL-3.0-only",
   "author": "Arddhu",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "build": "node build.js",

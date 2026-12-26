@@ -29,7 +29,7 @@ class LibrarySettings extends PluginSettingTab {
     });
     el.createEl('p', {
       text: t(
-        'Projeto e manutenção: Arddhu. Toda codificação própria e adaptações pelo OpenAI Codex sob direção de Arddhu.',
+        'Projeto e manutenção: Arddhu. Codificação própria e adaptações pelo OpenAI Codex e, a partir da 1.4.3, também pelo Claude (Anthropic), sob direção de Arddhu.',
       ),
     });
     el.createEl('p', {

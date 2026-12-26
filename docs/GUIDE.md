@@ -22,7 +22,11 @@ Enable Grimarium (Obsidian desktop 1.15.1+), run **Create Grimarium library**, t
 
 Text in the **Annotation** section (up to the next level-two heading) and the YAML `tags` property sync in both directions. Other note text stays free. Keep the Annotation heading, the YAML block and `grimarium.imageId`. New notes need no visible technical markers; standard 1.3.0 notes are converted after a successful synchronization. YAML formatting may be normalized when tags change; other property values are preserved, but YAML comments may not be. Native-valid tags become visible to Obsidian's native tag index through the note; catalog tags containing spaces do not become valid native tags automatically.
 
-Synchronization uses saved file changes, including when the catalog is closed. Compatible edits in different fields merge. Incompatible edits to the same field preserve both sides and expose **Resolve conflict** in the inspector. Choose catalog or Markdown annotation/tags explicitly; unrelated prose is never replaced. Stale choices are rejected. Missing notes, invalid YAML, removed annotation headings or mismatched IDs pause sync with a notice. Repair/restore the note and save another edit. Renaming notes in Obsidian updates indexed attachments. Keep one writable tab per catalog.
+Synchronization uses saved file changes, including when the catalog is closed. Edits to different fields merge, and tags always combine: additions and removals from both sides apply. If the annotation changed on both sides, both texts are kept and the inspector shows **Resolve conflict**. Choose catalog or Markdown; the rest of the note is not changed.
+
+Inside the annotation, use `###` or smaller headings and close code blocks. A `##` heading would start another section, so the text stays where it was written and the inspector explains why. Invalid YAML, a missing annotation heading, a different identifier or a missing note pauses that note only, shown as **Not synchronized** with the reason.
+
+Rename or move libraries, images, notes and folders **inside Obsidian**: paths are updated in every library, open or closed. Use **Check integrity** for files moved by other programs. Avoid editing the same library on two computers at once.
 
 ## Marked reference details
 
@@ -59,7 +63,7 @@ Attached image notes appear as expandable children of their library in the File 
 ## Select images and apply tags together
 
 1. Click an image to select only that image.
-2. Hold Ctrl/Cmd while clicking to add or remove images, or Shift to select a range. Drag from empty space for rectangle selection. Check indicators show the selection in Mosaic, Grid and List. Ctrl/Cmd-click and Shift-click still work.
+2. Hold Ctrl/Cmd while clicking to add or remove images, or Shift to select a range. Drag from empty space for rectangle selection. Check indicators show the selection in Mosaic, Grid and List. The rectangle follows scrolling; Escape cancels it.
 3. Type a tag in the selection bar. Existing tags are suggested; commas separate multiple tags.
 4. Press **Apply tags** or Enter. Tags are added to all selected references without replacing their existing tags, and any attached Markdown notes synchronize.
 

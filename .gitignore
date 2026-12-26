@@ -4,3 +4,4 @@ dist/
 *.imagelib
 *.assets/
 backups/
+__pycache__/

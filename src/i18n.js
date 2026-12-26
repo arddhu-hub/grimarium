@@ -264,7 +264,7 @@ Dimensões inválidas	Invalid dimensions
 Idioma	Language
 Idioma da interface	Interface language
 Idioma alterado	Language changed
-Projeto e manutenção: Arddhu. Toda codificação própria e adaptações pelo OpenAI Codex sob direção de Arddhu.	Project and maintenance: Arddhu. All original coding and adaptations by OpenAI Codex under direction of Arddhu.
+Projeto e manutenção: Arddhu. Codificação própria e adaptações pelo OpenAI Codex e, a partir da 1.4.3, também pelo Claude (Anthropic), sob direção de Arddhu.	Project and maintenance: Arddhu. Original coding and adaptations by OpenAI Codex and, from 1.4.3, also by Claude (Anthropic), under direction of Arddhu.
 Baseado no Grimorio © 2026 Frederick Andrade Pérez (Dohkku). AGPL-3.0-only, sem garantia. Você pode modificar e redistribuir sob essa licença. O texto completo está em LICENSE.md na pasta do plugin; procedência em ATTRIBUTION.md.	Based on Grimorio © 2026 Frederick Andrade Pérez (Dohkku). AGPL-3.0-only, without warranty. You may modify and redistribute under this license. Full license: LICENSE.md; provenance: ATTRIBUTION.md.
 Notas e pranchas de criação	Image notes and creation boards
 Notas Markdown anexadas, anotação e tags sincronizadas, recortes comentados e pranchas no Canvas.	Attached Markdown notes, synchronized annotation and tags, commented crops and Canvas boards.
