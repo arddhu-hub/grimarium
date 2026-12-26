@@ -1,4 +1,4 @@
-// AGPL-3.0-only. Written with Claude (Anthropic) under direction of Arddhu, 2026-12-26.
+// AGPL-3.0-only. Written by Claude (Anthropic) under direction of Arddhu, 2026-12-26.
 // Vault renames applied to every catalog, open or closed.
 const C = require('./catalog');
 

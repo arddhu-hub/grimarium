@@ -1,4 +1,4 @@
-// AGPL-3.0-only. Written with Claude (Anthropic) under direction of Arddhu, 2026-12-26.
+// AGPL-3.0-only. Written by Claude (Anthropic) under direction of Arddhu, 2026-12-26.
 // A small Obsidian stand-in that runs the BUILT plugin on a real DOM implementation. It copies the host
 // behavior that has caused defects: saving on close, rename bursts, create events while loading, and
 // placeholder views. It is still a model; tests/obsidian exercises the installed application.

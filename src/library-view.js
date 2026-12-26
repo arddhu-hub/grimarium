@@ -1,4 +1,4 @@
-// AGPL-3.0-only. Original code by OpenAI Codex under direction of Arddhu; split into modules in 1.4.3.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified and moved to this module by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // The .imagelib document view: gallery, selection and batch actions.
 const { randomUUID } = require('node:crypto');
 const { TextFileView, setIcon } = require('obsidian');

@@ -1,4 +1,4 @@
-// AGPL-3.0-only. Original code by OpenAI Codex under direction of Arddhu; split into modules in 1.4.3.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified and moved to this module by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // Inspector panel and image actions; mixed into LibraryView.
 const { randomUUID } = require('node:crypto');
 const { Menu, setIcon } = require('obsidian');

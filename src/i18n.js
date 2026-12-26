@@ -1,4 +1,4 @@
-// AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // Portuguese source messages remain stable keys; English is the default UI.
 const pairs = `Estilos do explorador revisados	Explorer styles revised
 Correções dos avisos de CSS preservando o agrupamento das notas.	CSS warning fixes while retaining image-note grouping.

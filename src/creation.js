@@ -1,4 +1,4 @@
-// AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
+// AGPL-3.0-only. Original code by OpenAI Codex; reformatted by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 function cropRect(start, end, width, height) {
   const x = Math.max(0, Math.min(width - 1, Math.floor(Math.min(start.x, end.x)))),
     y = Math.max(0, Math.min(height - 1, Math.floor(Math.min(start.y, end.y))));

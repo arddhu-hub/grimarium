@@ -1,4 +1,4 @@
-// AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 const START = '<!-- grimarium:annotation:start -->';
 const END = '<!-- grimarium:annotation:end -->';
 // `quiet` problems are shown in the inspector only: they are normal while someone is still typing.

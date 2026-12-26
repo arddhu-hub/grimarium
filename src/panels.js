@@ -1,4 +1,4 @@
-// AGPL-3.0-only. Original code by OpenAI Codex under direction of Arddhu; split into modules in 1.4.3.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified and moved to this module by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // Side panels and how they share the sidebar; `PanelHost` is mixed into the plugin.
 const { ItemView } = require('obsidian');
 const { ICON, INSPECTOR, ACTIONS, t } = require('./host');

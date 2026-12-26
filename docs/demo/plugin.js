@@ -668,13 +668,13 @@ For more information on this, and how to apply and follow the GNU AGPL, see
 O \u00edcone `src/icon.js` foi reutilizado do Grimorio Catalog (Arddhu), criado pelo OpenAI Codex sob dire\u00e7\u00e3o de Arddhu, sob MIT. O aviso MIT original est\u00e1 em `ICON-LICENSE.txt`, inclu\u00eddo no pacote.
 
 Projeto e manuten\u00e7\u00e3o p\u00fablica: **Arddhu**.
-A codifica\u00e7\u00e3o pr\u00f3pria e as adapta\u00e7\u00f5es at\u00e9 a vers\u00e3o 1.4.2 foram feitas pelo **OpenAI Codex sob dire\u00e7\u00e3o de Arddhu**. As corre\u00e7\u00f5es e a refatora\u00e7\u00e3o da vers\u00e3o 1.4.3 foram feitas com o **Claude (Anthropic) sob dire\u00e7\u00e3o de Arddhu**, sobre esse c\u00f3digo.
+A codifica\u00e7\u00e3o pr\u00f3pria e as adapta\u00e7\u00f5es at\u00e9 a vers\u00e3o 1.4.2 foram feitas pelo **OpenAI Codex sob dire\u00e7\u00e3o de Arddhu**. As corre\u00e7\u00f5es e a refatora\u00e7\u00e3o da vers\u00e3o 1.4.3 foram feitas pelo **Claude (Anthropic) sob dire\u00e7\u00e3o de Arddhu**, sobre esse c\u00f3digo. O cabe\u00e7alho de cada arquivo indica quem o escreveu e quem o modificou.
 
 Base: [Grimorio](https://github.com/Dohkku/grimorio), copyright \u00a9 2026 **Frederick Andrade P\u00e9rez (Dohkku)**, AGPL vers\u00e3o 3. Este projeto derivado usa **AGPL-3.0-only**; o texto completo e o aviso original est\u00e3o em LICENSE.md. Sem garantia. N\u00e3o \u00e9 produto oficial do Grimorio ou do Obsidian.
 
 Refer\u00eancia fixada: Grimorio 0.1.22, commit `f27a3dc9ddb495029c0b9d28ae66778f3a3a638d`, consultado em 2026-11-27.
 
-- `vendor/query.js`: extra\u00e7\u00e3o de `app/qml/consulta.js`, fun\u00e7\u00e3o `trozos`; em 2026-11-27 foram acrescentados cabe\u00e7alho e exporta\u00e7\u00e3o CommonJS.
+- `vendor/query.js`: extra\u00e7\u00e3o de `app/qml/consulta.js`, fun\u00e7\u00e3o `trozos`; em 2026-11-27 foram acrescentados cabe\u00e7alho e exporta\u00e7\u00e3o CommonJS pelo OpenAI Codex; em 2026-12-26 o arquivo foi reformatado pelo Claude, sem mudan\u00e7a de comportamento.
 - `src/catalog.js::thumbSize`: porte da regra de dimens\u00f5es de `crates/grimorio-core/src/image_ops.rs::make_thumb`, adaptado para Canvas e PNG com transpar\u00eancia.
 - Formato de registros e separa\u00e7\u00e3o entre original, metadados e derivados adaptados de `item.rs`, `import.rs` e `docs/FORMATO.md`. N\u00e3o \u00e9 um formato `.grimorio` compat\u00edvel.
 
@@ -710,7 +710,7 @@ SOFTWARE.
 */
 const __modules = {
 'src/catalog.js': function (module) {
-// AGPL-3.0-only. Adaptations by OpenAI Codex under direction of Arddhu, 2026-11-27.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 const { tokens } = __load('vendor/query.js');
 function createCatalog() {
   return {
@@ -895,7 +895,7 @@ module.exports = {
 
 },
 'src/creation.js': function (module) {
-// AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
+// AGPL-3.0-only. Original code by OpenAI Codex; reformatted by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 function cropRect(start, end, width, height) {
   const x = Math.max(0, Math.min(width - 1, Math.floor(Math.min(start.x, end.x)))),
     y = Math.max(0, Math.min(height - 1, Math.floor(Math.min(start.y, end.y))));
@@ -953,7 +953,7 @@ module.exports = { cropRect, board };
 
 },
 'src/desktop.js': function (module) {
-// AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
+// AGPL-3.0-only. Original code by OpenAI Codex; reformatted by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // All file reads/writes use the Obsidian Vault API.
 function electron() {
   return require('electron');
@@ -1110,7 +1110,7 @@ module.exports = { reveal, copyImage, exportEntries, zip, crc32, downloadZip, ex
 
 },
 'src/detail.js': function (module) {
-// AGPL-3.0-only. Original code by OpenAI Codex under direction of Arddhu; split into modules in 1.4.3.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified and moved to this module by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // Commented reference details; mixed into LibraryView.
 const { randomUUID } = require('node:crypto');
 const { Modal } = require('obsidian');
@@ -1264,7 +1264,7 @@ module.exports = {
 
 },
 'src/drop.js': function (module) {
-// AGPL-3.0-only. OpenAI Codex under direction of Arddhu, 2026-11-27.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 function http(value, base) {
   try {
     const u = new URL(value, base);
@@ -1337,7 +1337,7 @@ module.exports = { CARD_DRAG, isCard, http, capture, extract, pageImage, extensi
 
 },
 'src/explorer.js': function (module) {
-// AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // Presentation only: Markdown files keep their real paths and native vault behavior.
 function children(doc, vault) {
   const seen = new Set();
@@ -1564,7 +1564,7 @@ module.exports = { children, LibraryTree };
 
 },
 'src/host.js': function (module) {
-// AGPL-3.0-only. Original code by OpenAI Codex under direction of Arddhu; split into modules in 1.4.3.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified and moved to this module by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // Shared identifiers and small UI helpers.
 const { Notice: ObsidianNotice } = require('obsidian');
 const I18N = __load('src/i18n.js');
@@ -1594,7 +1594,7 @@ module.exports = { ICON, TYPE, INSPECTOR, ACTIONS, t, Notice, button };
 
 },
 'src/i18n.js': function (module) {
-// AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // Portuguese source messages remain stable keys; English is the default UI.
 const pairs = `Estilos do explorador revisados	Explorer styles revised
 Corre\u00e7\u00f5es dos avisos de CSS preservando o agrupamento das notas.	CSS warning fixes while retaining image-note grouping.
@@ -1994,7 +1994,7 @@ module.exports =
 
 },
 'src/image-tools.js': function (module) {
-// AGPL-3.0-only. Original code by OpenAI Codex under direction of Arddhu; split into modules in 1.4.3.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified and moved to this module by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // Operations on one image: copy, versions, rotation, notes, boards; mixed into LibraryView.
 const { randomUUID, createHash } = require('node:crypto');
 const { Modal, normalizePath } = require('obsidian');
@@ -2243,7 +2243,7 @@ module.exports = {
 
 },
 'src/importer.js': function (module) {
-// AGPL-3.0-only. Original code by OpenAI Codex under direction of Arddhu; split into modules in 1.4.3.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified and moved to this module by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // Files, clipboard and public URLs into a catalog; mixed into LibraryView.
 const { randomUUID, createHash } = require('node:crypto');
 const { requestUrl } = require('obsidian');
@@ -2366,7 +2366,7 @@ module.exports = {
 
 },
 'src/inspector.js': function (module) {
-// AGPL-3.0-only. Original code by OpenAI Codex under direction of Arddhu; split into modules in 1.4.3.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified and moved to this module by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // Inspector panel and image actions; mixed into LibraryView.
 const { randomUUID } = require('node:crypto');
 const { Menu, setIcon } = require('obsidian');
@@ -2760,7 +2760,7 @@ module.exports = {
 
 },
 'src/library-view.js': function (module) {
-// AGPL-3.0-only. Original code by OpenAI Codex under direction of Arddhu; split into modules in 1.4.3.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified and moved to this module by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // The .imagelib document view: gallery, selection and batch actions.
 const { randomUUID } = require('node:crypto');
 const { TextFileView, setIcon } = require('obsidian');
@@ -3493,8 +3493,8 @@ module.exports = { LibraryView };
 
 },
 'src/main.js': function (module) {
-// Grimarium: adaptations and original code by OpenAI Codex under direction of Arddhu.
-// AGPL-3.0-only; upstream attribution in ATTRIBUTION.md.
+// AGPL-3.0-only. Original code by OpenAI Codex; refactored and corrected by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
+// Upstream attribution in ATTRIBUTION.md.
 const { addIcon, setIcon, parseYaml, stringifyYaml, Modal, Plugin } = require('obsidian');
 const C = __load('src/catalog.js');
 const O = __load('src/operations.js');
@@ -3756,7 +3756,7 @@ module.exports = ImageLibraryPlugin;
 
 },
 'src/maintenance.js': function (module) {
-// AGPL-3.0-only. Original code by OpenAI Codex under direction of Arddhu; split into modules in 1.4.3.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified and moved to this module by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // Duplicates, integrity and export; mixed into LibraryView.
 const { createHash } = require('node:crypto');
 const { Modal } = require('obsidian');
@@ -3909,7 +3909,7 @@ module.exports = {
 
 },
 'src/modals.js': function (module) {
-// AGPL-3.0-only. Original code by OpenAI Codex under direction of Arddhu; split into modules in 1.4.3.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified and moved to this module by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 const { FuzzySuggestModal, Modal } = require('obsidian');
 const { t, Notice, button } = __load('src/host.js');
 
@@ -3982,7 +3982,7 @@ module.exports = { NotePicker, FilePicker, InputModal };
 
 },
 'src/news.js': function (module) {
-// AGPL-3.0-only. OpenAI Codex under direction of Arddhu; updated with Claude (Anthropic) in 1.4.3.
+// AGPL-3.0-only. Original code by OpenAI Codex; texts updated by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 module.exports = {
   version: '1.4.3',
   title: 'Seguran\u00e7a dos dados e corre\u00e7\u00f5es',
@@ -4008,7 +4008,7 @@ module.exports = {
 
 },
 'src/notes.js': function (module) {
-// AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 const START = '<!-- grimarium:annotation:start -->';
 const END = '<!-- grimarium:annotation:end -->';
 // `quiet` problems are shown in the inspector only: they are normal while someone is still typing.
@@ -4501,7 +4501,7 @@ module.exports = {
 
 },
 'src/operations.js': function (module) {
-// AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 const C = __load('src/catalog.js');
 const { remapCatalog, follow } = __load('src/references.js');
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -4752,7 +4752,7 @@ module.exports = { Operations, Conflict, selectIds, imageState };
 
 },
 'src/panels.js': function (module) {
-// AGPL-3.0-only. Original code by OpenAI Codex under direction of Arddhu; split into modules in 1.4.3.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified and moved to this module by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // Side panels and how they share the sidebar; `PanelHost` is mixed into the plugin.
 const { ItemView } = require('obsidian');
 const { ICON, INSPECTOR, ACTIONS, t } = __load('src/host.js');
@@ -4901,7 +4901,7 @@ module.exports = { ActionsView, InspectorView, PanelHost };
 
 },
 'src/references.js': function (module) {
-// AGPL-3.0-only. Written with Claude (Anthropic) under direction of Arddhu, 2026-12-26.
+// AGPL-3.0-only. Written by Claude (Anthropic) under direction of Arddhu, 2026-12-26.
 // Vault renames applied to every catalog, open or closed.
 const C = __load('src/catalog.js');
 
@@ -4995,7 +4995,7 @@ module.exports = { follow, compress, remapCatalog, ReferenceKeeper };
 
 },
 'src/selection.js': function (module) {
-// AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 function rectangle(a, b) {
   return {
     left: Math.min(a.x, b.x),
@@ -5183,7 +5183,7 @@ module.exports = { rectangle, hitIds, install };
 
 },
 'src/settings.js': function (module) {
-// AGPL-3.0-only. Original code by OpenAI Codex under direction of Arddhu; split into modules in 1.4.3.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified and moved to this module by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 const { PluginSettingTab } = require('obsidian');
 const I18N = __load('src/i18n.js');
 const NEWS = __load('src/news.js');
@@ -5230,7 +5230,7 @@ module.exports = { LibrarySettings };
 
 },
 'src/zoom.js': function (module) {
-// AGPL-3.0-only. Original code by OpenAI Codex under direction of Arddhu; split into modules in 1.4.3.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified and moved to this module by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // Zoom with navigation; mixed into LibraryView.
 const { Menu, Modal } = require('obsidian');
 const { t, Notice, button } = __load('src/host.js');
@@ -5376,6 +5376,7 @@ module.exports = {
 // Copyright 2026 Frederick Andrade P\u00e9rez. AGPL-3.0-only.
 // Extracted from Grimorio app/qml/consulta.js f27a3dc.
 // Modified 2026-11-27: CommonJS export only, OpenAI Codex under Arddhu direction.
+// Reformatted 2026-12-26, no change in behavior: Claude (Anthropic) under Arddhu direction.
 function trozos(texto) {
   var out = [];
   var actual = '';

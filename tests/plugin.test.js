@@ -1,4 +1,4 @@
-// AGPL-3.0-only. Written with Claude (Anthropic) under direction of Arddhu, 2026-12-26.
+// AGPL-3.0-only. Written by Claude (Anthropic) under direction of Arddhu, 2026-12-26.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createHost, tick, PNG, LIBRARY } = require('./host');

@@ -1,5 +1,5 @@
-// Grimarium: adaptations and original code by OpenAI Codex under direction of Arddhu.
-// AGPL-3.0-only; upstream attribution in ATTRIBUTION.md.
+// AGPL-3.0-only. Original code by OpenAI Codex; refactored and corrected by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
+// Upstream attribution in ATTRIBUTION.md.
 const { addIcon, setIcon, parseYaml, stringifyYaml, Modal, Plugin } = require('obsidian');
 const C = require('./catalog');
 const O = require('./operations');

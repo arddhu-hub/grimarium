@@ -1,4 +1,4 @@
-// AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 // Presentation only: Markdown files keep their real paths and native vault behavior.
 function children(doc, vault) {
   const seen = new Set();

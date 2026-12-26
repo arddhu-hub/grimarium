@@ -1,3 +1,4 @@
+// AGPL-3.0-only. Written by Claude (Anthropic) under direction of Arddhu, replacing the original bundler by OpenAI Codex.
 // Dependency-free CommonJS bundler: every module is evaluated once, in dependency order on demand.
 const fs = require('node:fs');
 const path = require('node:path');

@@ -1,6 +1,7 @@
 // Copyright 2026 Frederick Andrade Pérez. AGPL-3.0-only.
 // Extracted from Grimorio app/qml/consulta.js f27a3dc.
 // Modified 2026-11-27: CommonJS export only, OpenAI Codex under Arddhu direction.
+// Reformatted 2026-12-26, no change in behavior: Claude (Anthropic) under Arddhu direction.
 function trozos(texto) {
   var out = [];
   var actual = '';

@@ -1,4 +1,4 @@
-// AGPL-3.0-only. OpenAI Codex under direction of Arddhu; updated with Claude (Anthropic) in 1.4.3.
+// AGPL-3.0-only. Original code by OpenAI Codex; texts updated by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 module.exports = {
   version: '1.4.3',
   title: 'Segurança dos dados e correções',

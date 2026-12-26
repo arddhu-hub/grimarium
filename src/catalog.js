@@ -1,4 +1,4 @@
-// AGPL-3.0-only. Adaptations by OpenAI Codex under direction of Arddhu, 2026-11-27.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 const { tokens } = require('../vendor/query');
 function createCatalog() {
   return {

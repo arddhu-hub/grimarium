@@ -1,4 +1,4 @@
-// AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
+// AGPL-3.0-only. Original code by OpenAI Codex; modified by Claude (Anthropic) in 1.4.3. Both under direction of Arddhu.
 const C = require('./catalog');
 const { remapCatalog, follow } = require('./references');
 const clone = (value) => JSON.parse(JSON.stringify(value));
