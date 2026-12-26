@@ -1,567 +1,462 @@
+// AGPL-3.0-only. Written with Claude (Anthropic) under direction of Arddhu, 2026-12-26.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const fs = require('node:fs');
-const crypto = require('node:crypto');
-const C = require('../src/catalog');
-test('isolated host: import, deduplicate, persist and reopen without plugin storage', async () => {
-  const files = new Map();
-  const notices = [];
-  let factory, modalFactory, menuFactory;
-  const globalEvents = {};
-  class Plugin {
-    addSettingTab() {}
-    registerDomEvent(el, event, handler, capture) {
-      assert.equal(capture, true);
-      globalEvents[event] = handler;
-    }
-    registerView(t, f) {
-      factory = f;
-    }
-    registerExtensions() {}
-    addCommand() {}
-    addRibbonIcon() {}
-    registerEvent() {}
-    register() {}
-  }
-  class TextFileView {
-    constructor() {
-      this.app = app;
-    }
-    register() {}
-  }
-  const vault = {
-    read: async (f) => files.get(f.path),
-    readBinary: async (f) => files.get(f.path),
-    getFiles: () => [
-      { path: 'Library.imagelib', extension: 'imagelib' },
-      { path: 'Other.assets/photo.png', extension: 'png' },
-    ],
-    getAbstractFileByPath: (p) => (files.has(p) ? { path: p } : null),
-    createFolder: async (p) => files.set(p, 'folder'),
-    createBinary: async (p, b) => files.set(p, Buffer.from(b)),
-    modify: async (f, s) => files.set(f.path, s),
-    on: () => () => {},
+const { createHost, tick, PNG, LIBRARY } = require('./host');
+
+const picture = (name, ...bytes) => ({
+  name,
+  arrayBuffer: async () => Uint8Array.from([...PNG, 9, ...bytes]).buffer,
+});
+const drop = (...files) => ({ files, getData: () => '' });
+const tagField = (h) => h.select('.ail-inspector input[aria-label="Add tag"]');
+const enter = (h, el) =>
+  el.dispatchEvent(new h.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+
+test('closing an unreadable catalog leaves its bytes untouched', async () => {
+  const h = await createHost();
+  const good = h.text('Worlds/Atlas.imagelib');
+  const broken = {
+    'Future.imagelib': good.replace('"schema": 1', '"schema": 2'),
+    'OneBad.imagelib': good.replace('Worlds/Atlas.assets/1.png', 'a:b.png'),
+    'Cut.imagelib': good.slice(0, -40),
   };
-  const workspaceEvents = {};
-  const app = {
-    vault,
-    workspace: {
-      layoutReady: true,
-      getLeavesOfType: () => [],
-      onLayoutReady: (f) => f(),
-      on: (event, callback) => {
-        workspaceEvents[event] = callback;
-      },
-    },
-  };
-  const host = {
-    addIcon() {},
-    setIcon() {},
-    PluginSettingTab: class {},
-    Plugin,
-    ItemView: class {},
-    TextFileView,
-    Notice: class {
-      constructor(s) {
-        notices.push(s);
+  for (const [path, text] of Object.entries(broken)) {
+    h.put(path, text);
+    const view = await h.open(path);
+    assert.ok(view.error, path);
+    await view.leaf.detach();
+    assert.equal(h.text(path), text, path);
+  }
+  // The same tab moving on to a valid library.
+  const view = await h.open('Cut.imagelib');
+  await view.leaf.openFile(h.node('Worlds/Atlas.imagelib'));
+  assert.equal(h.text('Cut.imagelib'), broken['Cut.imagelib']);
+  assert.equal(h.text('Worlds/Atlas.imagelib'), good);
+  assert.equal(h.all('.ail-card').length, 3);
+});
+
+for (const open of [false, true])
+  for (const notes of [0, 2])
+    test(`renaming the library folder keeps every path (open: ${open}, notes: ${notes})`, async () => {
+      const h = await createHost({ notes, delay: 1 });
+      if (open) await h.open();
+      await h.vault.rename(h.node('Worlds'), 'Realms');
+      await h.settle(500);
+      const { items } = h.catalog('Realms/Atlas.imagelib');
+      for (const item of items) {
+        assert.ok(h.node(item.file), item.file);
+        assert.ok(h.node(item.thumbnail));
+        if (item.attachedNote) assert.ok(h.node(item.attachedNote.path));
       }
-    },
-    Modal: class {
-      constructor() {
-        return modalFactory();
-      }
-    },
-    Menu: class {
-      constructor() {
-        return menuFactory();
-      }
-    },
-    FuzzySuggestModal: class {},
-    normalizePath: (p) => p.replace(/^\//, ''),
-  };
-  const sandbox = {
-    window: {},
-    setTimeout: () => 0,
-    clearTimeout() {},
-    module: { exports: {} },
-    require: (n) => (n === 'obsidian' ? host : n === 'node:crypto' ? crypto : C),
-    Buffer,
-    Blob,
-    createImageBitmap: async () => ({ width: 800, height: 400, close() {} }),
-    document: {
-      head: { appendChild() {} },
-      createElement: () => ({
-        getContext: () => ({ drawImage() {} }),
-        toBlob: (fn) => fn(new Blob(['thumb'])),
-      }),
-    },
-  };
-  vm.runInNewContext(fs.readFileSync('dist/main.js', 'utf8'), sandbox);
-  const plugin = new sandbox.module.exports();
-  plugin.app = app;
-  await plugin.onload();
-  await plugin.setLanguage('pt-BR', false);
-  let routed = 0,
-    blocked = 0;
-  const dropTarget = {};
-  const dropView = {
-    catalogData: {},
-    containerEl: { contains: (target) => target === dropTarget },
-    receive: () => routed++,
-  };
-  app.workspace.getLeavesOfType = () => [{ view: dropView }];
-  globalEvents.drop({
-    type: 'drop',
-    target: dropTarget,
-    dataTransfer: {},
-    preventDefault() {
-      blocked++;
-    },
-    stopImmediatePropagation() {
-      blocked++;
-    },
-  });
-  assert.equal(routed, 1);
-  assert.equal(blocked, 2);
-  globalEvents.drop({
-    type: 'drop',
-    target: {},
-    preventDefault() {
-      throw Error('Outside drop must remain native');
-    },
-  });
-  app.workspace.getLeavesOfType = () => [];
-  const originalFiles = vault.getFiles;
-  vault.getFiles = () => [
-    { path: 'Moved/Library.imagelib', extension: 'imagelib' },
-    { path: 'Library.assets/12345678-1234-1234-1234-123456789012.jpg', extension: 'jpg' },
-  ];
-  plugin.refreshAssetVisibility();
-  assert.ok(plugin.hiddenAssetPaths.has('Library.assets'));
-  vault.getFiles = originalFiles;
-  plugin.refreshAssetVisibility();
-  assert.ok(plugin.hiddenAssetPaths.has('Library.assets'));
-  assert.ok(!plugin.hiddenAssetPaths.has('Other.assets'));
-  plugin.assetsVisible = true;
-  plugin.refreshAssetVisibility();
-  assert.equal(plugin.hiddenAssetPaths.size, 0);
-  let opened = false,
-    revealed = false;
-  const sidebar = {
-    view: { contentEl: {} },
-    setViewState: async (state) => {
-      assert.equal(state.type, 'arddhu-image-inspector');
-      opened = true;
-    },
-  };
-  app.workspace.getRightLeaf = () => sidebar;
-  app.workspace.revealLeaf = async (leaf) => {
-    assert.equal(leaf, sidebar);
-    revealed = true;
-  };
-  assert.equal(await plugin.inspector(), sidebar.view);
-  assert.ok(opened && revealed);
-  assert.equal(await plugin.inspector(false), undefined);
-  const mainDoc = {},
-    popDoc = {};
-  sidebar.view.containerEl = { ownerDocument: mainDoc };
-  const popLeaf = {
-    view: { containerEl: { ownerDocument: popDoc } },
-    setViewState: async (state) => assert.equal(state.type, 'arddhu-image-inspector'),
-  };
-  const owner = { contentEl: { ownerDocument: popDoc }, leaf: { getContainer: () => ({}) } };
-  app.workspace.getLeavesOfType = () => [sidebar];
-  app.workspace.createLeafBySplit = (leaf, direction) => {
-    assert.equal(leaf, owner.leaf);
-    assert.equal(direction, 'vertical');
-    return popLeaf;
-  };
-  app.workspace.revealLeaf = async (leaf) => assert.equal(leaf, popLeaf);
-  assert.equal(await plugin.inspector(true, owner), popLeaf.view);
-  app.workspace.getLeavesOfType = (t) => (t === 'arddhu-image-inspector' ? [sidebar] : []);
-  await plugin.restoreOutline({ view: { containerEl: { ownerDocument: popDoc } } });
-  app.workspace.getLeavesOfType = () => [];
-  let panelType = 'file-properties';
-  const props = {
-    view: { containerEl: { ownerDocument: popDoc }, contentEl: { empty() {} } },
-    getViewState: () => ({ type: 'file-properties', active: false }),
-    setViewState: async (state) => {
-      panelType = state.type;
-    },
-  };
-  app.workspace.getLeavesOfType = (t) => (t === panelType ? [props] : []);
-  app.workspace.revealLeaf = async (leaf) => assert.equal(leaf, props);
-  assert.equal(await plugin.actionsPanel(owner, true), props.view);
-  assert.equal(panelType, 'arddhu-image-actions');
-  assert.equal(props.view.libraryOwner, owner);
-  await plugin.clearActions(owner);
-  assert.equal(panelType, 'file-properties');
-  app.workspace.getLeavesOfType = () => [];
-  const view = factory({});
-  view.file = { path: 'Library.imagelib', basename: 'Library', parent: { path: '' } };
-  view.catalogData = C.createCatalog();
-  files.set('Library.imagelib', JSON.stringify(view.catalogData, null, 2));
-  view.renderGrid = () => {};
-  const file = { name: 'Example.png', arrayBuffer: async () => new Uint8Array([137, 80, 78, 71]).buffer };
-  await view.importFile(file);
-  await view.importFile(file);
-  const saved = files.get('Library.imagelib');
-  const reopened = C.parseCatalog(saved);
-  assert.equal(reopened.items.length, 1);
-  assert.equal(reopened.items[0].width, 800);
-  assert.ok(Buffer.isBuffer(files.get(reopened.items[0].file)));
-  assert.ok(files.has(reopened.items[0].thumbnail));
-  assert.equal(view.getIcon(), 'arddhu-grimoire');
-  class El {
-    constructor(tag = '', opts = {}) {
-      this.tag = tag;
-      this.opts = opts;
-      this.children = [];
-      this.value = '';
-      this.style = { setProperty() {} };
-      this.dataset = {};
-      this.events = {};
-    }
-    empty() {
-      this.children = [];
-    }
-    createEl(tag, opts) {
-      const e = new El(tag, opts);
-      this.children.push(e);
-      return e;
-    }
-    createDiv(opts) {
-      return this.createEl('div', typeof opts === 'string' ? { cls: opts } : opts);
-    }
-    createSpan(opts) {
-      return this.createEl('span', opts);
-    }
-    setAttribute(key, value) {
-      if (key === 'data-item-id') this.dataset.itemId = value;
-    }
-    prepend() {}
-    toggleClass() {}
-    addEventListener(event, fn) {
-      this.events[event] = fn;
-    }
-  }
-  El.prototype.addClass = function () {};
-  const descendants = (el) => el.children.flatMap((c) => [c, ...descendants(c)]);
-  view.resource = (p) => p;
-  view.detail = new El();
-  view.selectedId = view.catalogData.items[0].id;
-  view.renderDetail();
-  const annotation = descendants(view.detail).find((e) => e.tag === 'textarea');
-  annotation.value = 'Anotação da criatura';
-  const actionBar = descendants(view.detail).find((e) => e.opts.cls === 'ail-actions');
-  assert.ok(!actionBar.children.some((e) => e.opts.text === 'Salvar'));
-  await annotation.onchange();
-  assert.equal(C.parseCatalog(files.get('Library.imagelib')).items[0].note, 'Anotação da criatura');
-  let copied = '';
-  view.detail.ownerDocument = {
-    defaultView: {
-      navigator: {
-        clipboard: {
-          writeText: async (text) => {
-            copied = text;
-          },
-        },
-      },
-    },
-  };
-  await actionBar.children[3].onclick();
-  assert.equal(copied, `![[${view.catalogData.items[0].file}]]`);
-  assert.ok(!descendants(view.detail).some((e) => /18\+/.test(e.opts.text || '')));
-  let imageOpened = null;
-  const imageLeaf = {
-    openFile: async (file) => {
-      imageOpened = file;
-    },
-  };
-  view.leaf = { parent: {} };
-  app.workspace.createLeafInTabGroup = (parent) => {
-    assert.equal(parent, view.leaf.parent);
-    return imageLeaf;
-  };
-  await actionBar.children[1].onclick();
-  assert.equal(imageOpened.path, view.catalogData.items[0].file);
-  assert.equal(view.file.path, 'Library.imagelib');
-  view.grid = new El();
-  view.grid.scrollTop = 0;
-  Object.getPrototypeOf(view).renderGrid.call(view);
-  const meta = view.grid.children[0].children.find((e) => e.opts.cls === 'ail-card-meta');
-  assert.equal(meta.children.find((e) => e.opts.cls === 'ail-card-note').opts.text, 'Anotação da criatura');
-  const tagInput = descendants(view.detail).find((e) => e.opts.attr?.['aria-label'] === 'Adicionar tag');
-  assert.ok(tagInput);
-  tagInput.value = 'monstros';
-  await tagInput.onchange();
-  assert.deepEqual(C.parseCatalog(files.get('Library.imagelib')).items[0].tags, ['monstros']);
-  assert.equal(view.lastSavedData, files.get('Library.imagelib'));
-  assert.equal(view.data, view.lastSavedData);
-  const stars = descendants(view.detail).find((e) => e.opts.cls === 'ail-stars');
-  await stars.children[3].onclick();
-  assert.equal(C.parseCatalog(files.get('Library.imagelib')).items[0].stars, 4);
-  await stars.children[3].onclick();
-  assert.equal(C.parseCatalog(files.get('Library.imagelib')).items[0].stars, 0);
-  const chips = descendants(view.detail).find((e) => e.opts.cls === 'ail-tags');
-  await chips.children[0].children[0].onclick();
-  assert.deepEqual(C.parseCatalog(files.get('Library.imagelib')).items[0].tags, []);
-  tagInput.value = 'orc, referência';
-  await tagInput.onblur();
-  assert.deepEqual(C.parseCatalog(files.get('Library.imagelib')).items[0].tags, ['orc', 'referência']);
-  for (const mode of ['mosaic', 'grid', 'list']) {
-    view.catalogData.display.viewMode = mode;
-    Object.getPrototypeOf(view).renderGrid.call(view);
-    assert.equal(view.grid.children.filter((e) => e.opts.cls === 'ail-card').length, 1);
-    if (mode === 'list') assert.equal(view.grid.children[0].opts.cls, 'ail-list-header');
-  }
-  view.catalogData.display.viewMode = 'grid';
-  // Double-click must survive the first click without replacing the gallery nodes.
-  const proto = Object.getPrototypeOf(view);
-  const originalDetail = view.showDetail;
-  view.showDetail = async () => {};
-  const originalZoom = view.zoomImage;
-  let zoomed = null;
-  view.zoomImage = (item) => {
-    zoomed = item.id;
-  };
-  proto.renderGrid.call(view);
-  const firstCard = view.grid.children[0];
-  firstCard.onclick({});
-  assert.equal(view.grid.children[0], firstCard);
-  firstCard.ondblclick({ preventDefault() {} });
-  assert.equal(zoomed, view.catalogData.items[0].id);
-  const preview = descendants(view.detail).find((e) => e.opts.cls === 'ail-preview');
-  preview.onclick();
-  assert.equal(zoomed, view.catalogData.items[0].id);
-  view.zoomImage = originalZoom;
-  view.showDetail = originalDetail;
-  // Zoom navigation works against the current visible order and resets the transform.
-  let zoomModal;
-  const ZoomModal = class {
-    constructor() {
-      zoomModal = this;
-      this.contentEl = new El();
-      this.modalEl = new El();
-      this.keys = {};
-      this.scope = { register: (_, key, fn) => (this.keys[key] = fn) };
-    }
-    open() {}
-    close() {}
-  };
-  modalFactory = () => new ZoomModal();
-  const extra = { ...view.catalogData.items[0], id: 'extra', name: 'Second image', file: 'second.png' };
-  view.catalogData.items.push(extra);
-  view.zoomImage(view.catalogData.items[0]);
-  const zoomImg = descendants(zoomModal.contentEl).find((e) => e.tag === 'img');
-  zoomModal.keys.ArrowRight();
-  assert.equal(zoomImg.src, 'second.png');
-  assert.match(zoomImg.style.transform, /scale\(1\)/);
-  zoomModal.keys.ArrowLeft();
-  assert.equal(zoomImg.src, view.catalogData.items[0].file);
-  view.catalogData.items.pop();
-  // Zoom tools use the displayed image, including after next/previous navigation.
-  const oldNote = view.imageNote,
-    oldCrop = view.cropImage;
-  let noteTarget, detailTarget;
-  view.imageNote = async (item) => {
-    noteTarget = item.id;
-  };
-  view.cropImage = async (item) => {
-    detailTarget = item.id;
-  };
-  view.catalogData.items.push(extra);
-  view.zoomImage(view.catalogData.items[0]);
-  zoomModal.keys.ArrowRight();
-  const zoomTools = descendants(zoomModal.contentEl).find((e) => e.opts.cls === 'ail-zoom-tools');
-  await zoomTools.children[0].onclick();
-  await zoomTools.children[1].onclick();
-  assert.equal(noteTarget, 'extra');
-  assert.equal(detailTarget, 'extra');
-  view.imageNote = oldNote;
-  view.cropImage = oldCrop;
-  view.catalogData.items.pop();
-  // Plain clicks replace selection; Ctrl toggles; Shift extends a range.
-  const selectionDetail = view.showDetail;
-  view.showDetail = async () => {};
-  view.catalogData.items.push(extra);
-  view.selectedIds.clear();
-  view.selectItem(view.catalogData.items[0], {}, view.grid.children[0]);
-  view.selectItem(extra, {});
-  assert.deepEqual([...view.selectedIds], ['extra']);
-  view.selectItem(view.catalogData.items[0], { ctrlKey: true });
-  assert.equal(view.selectedIds.size, 2);
-  view.selectItem(extra, { ctrlKey: true });
-  assert.equal(view.selectedIds.size, 1);
-  view.selectItem(extra, { shiftKey: true });
-  assert.equal(view.selectedIds.size, 2);
-  view.catalogData.items.pop();
-  view.selectedIds.delete(extra.id);
-  view.selectedId = view.catalogData.items[0].id;
-  view.showDetail = selectionDetail;
-  // Context menu exposes batch actions alongside image actions.
-  let context;
-  const ContextMenu = class {
-    constructor() {
-      context = this;
-      this.labels = [];
-      this.handlers = [];
-    }
-    addItem(fn) {
-      const entry = {
-        setTitle: (t) => {
-          this.labels.push(t);
-          return entry;
-        },
-        setIcon: () => entry,
-        onClick: (fn) => {
-          this.handlers.push(fn);
-          return entry;
-        },
-      };
-      fn(entry);
-    }
-    addSeparator() {}
-    showAtMouseEvent() {}
-  };
-  menuFactory = () => new ContextMenu();
-  view.contextMenu({}, view.catalogData.items[0]);
-  assert.ok(context.labels.includes('Mostrar na pasta'));
-  assert.ok(context.labels.includes('Exportar seleção'));
-  assert.ok(!context.labels.includes('Salvar'));
-  // Right-click copy in zoom targets the navigated reference, not the initial image.
-  const originalCopy = view.copyNativeImage;
-  let copiedImage;
-  view.copyNativeImage = async (item) => {
-    copiedImage = item.id;
-  };
-  view.catalogData.items.push(extra);
-  view.zoomImage(view.catalogData.items[0]);
-  zoomModal.keys.ArrowRight();
-  const viewport = descendants(zoomModal.contentEl).find((e) => e.opts.cls === 'ail-zoom-viewport');
-  let zoomPrevented = 0;
-  viewport.oncontextmenu({
-    preventDefault() {
-      zoomPrevented++;
-    },
-    stopPropagation() {
-      zoomPrevented++;
-    },
-  });
-  assert.deepEqual(context.labels, ['Copiar imagem']);
-  await context.handlers[0]();
-  assert.equal(copiedImage, 'extra');
-  assert.equal(zoomPrevented, 2);
-  view.copyNativeImage = originalCopy;
-  view.catalogData.items.pop();
-  const originalHash = view.catalogData.items[0].hash;
-  delete view.catalogData.items[0].hash;
-  delete view.catalogData.items[0].hashAlgorithm;
-  assert.equal(
-    (
-      await view.duplicateOf(
-        await file.arrayBuffer(),
-        crypto
-          .createHash('sha256')
-          .update(Buffer.from(await file.arrayBuffer()))
-          .digest('hex'),
-      )
-    ).id,
-    view.catalogData.items[0].id,
+      assert.ok(!h.notices.some((n) => /missing|not found/i.test(n)), h.notices.join());
+      if (open) assert.match(h.card(0).querySelector('img').getAttribute('src'), /Realms/);
+    });
+
+test('imports stay in the library that received them after the tab moves on', async () => {
+  const h = await createHost({ files: { 'Other.imagelib': '' }, delay: 1 });
+  h.content.set('Other.imagelib', JSON.stringify({ ...h.catalog(), items: [] }));
+  const view = await h.open();
+  const importing = view.receive(drop(...Array.from({ length: 6 }, (_, n) => picture(`new${n}.png`, n))));
+  await tick(5);
+  await view.leaf.openFile(h.node('Other.imagelib'));
+  await importing;
+  assert.equal(h.catalog().items.length, 9);
+  assert.equal(h.catalog('Other.imagelib').items.length, 0);
+});
+
+test('import deduplicates by content, stores real files and trusts the signature, not the name', async () => {
+  const h = await createHost({ items: 1 });
+  const view = await h.open();
+  await view.receive(
+    drop(picture('scan.jfif', 1), picture('again.png', 1), {
+      name: 'movie.mp4',
+      arrayBuffer: async () => Buffer.from('....ftyp'),
+    }),
   );
-  view.catalogData.items[0].hash = originalHash;
-  view.catalogData.items[0].hashAlgorithm = 'sha256';
-  const originalPath = view.catalogData.items[0].file;
-  await view.updateItem(view.selectedId, { file: 'missing.png', thumbnail: 'missing.thumb.png' });
-  await view.relocate('missing.png', { path: originalPath });
-  assert.equal(view.catalogData.items[0].file, originalPath);
-  assert.equal(view.catalogData.items[0].thumbnail, originalPath);
-  assert.equal(view.catalogData.items[0].hashAlgorithm, 'sha256');
-  await plugin.operations.undo();
-  await view.reloadCatalog();
-  assert.equal(view.catalogData.items[0].file, 'missing.png');
-  await plugin.operations.undo();
-  await view.reloadCatalog();
-  assert.equal(view.catalogData.items[0].file, originalPath);
-  plugin.inspectorOwner = view;
-  view.clearSelection();
-  assert.equal(view.selectedId, null);
-  assert.equal(plugin.inspectorOwner, null);
-  assert.equal(view.detail.children[0].opts.text, 'Selecione uma imagem na biblioteca.');
-  const inspectorLeaf = { view: { contentEl: new El() } };
-  const outlineLeaf = {};
-  let restored = false;
-  app.workspace.getLeavesOfType = (t) =>
-    t === 'outline' ? [outlineLeaf] : t === 'arddhu-image-inspector' ? [inspectorLeaf] : [];
-  app.workspace.revealLeaf = async (leaf) => {
-    assert.equal(leaf, outlineLeaf);
-    restored = true;
-  };
-  await plugin.restoreOutline();
-  assert.ok(restored);
-  assert.equal(inspectorLeaf.view.contentEl.children[0].opts.text, 'Selecione uma imagem na biblioteca.');
-  restored = false;
-  workspaceEvents['active-leaf-change']({ view: { getViewType: () => 'arddhu-image-inspector' } });
-  assert.equal(restored, false);
-  workspaceEvents['active-leaf-change']({ view: { getViewType: () => 'markdown' } });
-  await Promise.resolve();
-  assert.equal(restored, true);
-  await Promise.resolve();
-  app.workspace.layoutReady = false;
-  restored = false;
-  await plugin.restoreOutline();
-  assert.equal(restored, false);
-  app.workspace.layoutReady = true;
-  app.workspace.getLeavesOfType = (t) =>
-    t === 'arddhu-image-inspector' ? [{ view: {} }] : t === 'outline' ? [outlineLeaf] : [];
-  await plugin.restoreOutline();
-  assert.equal(plugin.restoringOutline, false);
-  reopened.items[0].note = 'Persisted annotation';
-  reopened.items[0].tags = ['reference'];
-  view.catalogData = reopened;
-  await view.persist();
-  assert.equal(C.parseCatalog(files.get('Library.imagelib')).items[0].note, 'Persisted annotation');
-  const before = files.size;
-  await assert.rejects(() => view.importFile({ name: 'movie.mp4' }));
-  assert.equal(files.size, before);
-  const listeners = {};
-  view.contentEl = { addClass() {} };
-  view.render = () => {};
-  view.registerDomEvent = (el, name, handler, capture) => {
-    assert.equal(capture, true);
-    listeners[name] = handler;
-  };
-  await view.onOpen();
-  let prevented = false,
-    stopped = false,
-    received = false;
-  view.receive = () => {
-    received = true;
-  };
-  listeners.drop({
-    preventDefault() {
-      prevented = true;
-    },
-    stopImmediatePropagation() {
-      stopped = true;
-    },
-    dataTransfer: {},
+  const { items } = h.catalog();
+  assert.equal(items.length, 2);
+  assert.equal(items[1].name, 'scan.png');
+  assert.match(items[1].file, /^Worlds\/Atlas\.assets\/[\da-f-]{36}\.png$/);
+  assert.equal(items[1].width, 800);
+  assert.ok(h.node(items[1].file) && h.node(items[1].thumbnail));
+  assert.ok(h.notices.some((n) => /already/i.test(n)));
+  assert.ok(h.notices.some((n) => n.startsWith('movie.mp4: The content is not')));
+});
+
+test('a downloaded image without extension does not invent a source page', async () => {
+  const h = await createHost({ items: 0 });
+  const view = await h.open();
+  h.request = async () => ({
+    status: 200,
+    headers: { 'content-type': 'image/png' },
+    arrayBuffer: Uint8Array.from([...PNG, 3]).buffer,
   });
-  assert.ok(prevented && stopped && received);
-  const second = factory({});
-  const catalogFile = { path: 'Second.imagelib', basename: 'Second', parent: { path: '' } };
-  second.file = catalogFile;
-  second.catalogData = C.createCatalog();
-  files.set('Second.imagelib', JSON.stringify(second.catalogData, null, 2));
-  second.renderGrid = () => {
-    throw Error('Closed view must not render');
-  };
-  sandbox.createImageBitmap = async () => {
-    second.file = null;
-    second.clear();
-    return { width: 800, height: 400, close() {} };
-  };
-  await second.importFile(file);
-  assert.equal(C.parseCatalog(files.get('Second.imagelib')).items.length, 1);
+  await view.receive({
+    files: [],
+    getData: (t) => (t === 'text/uri-list' ? 'https://example.org/photo-1?w=8' : ''),
+  });
+  assert.deepEqual(h.item(0).source, { pageUrl: '', imageUrl: 'https://example.org/photo-1?w=8' });
+});
+
+test('dragging a card carries the original, and dropping it back is not an import', async () => {
+  const h = await createHost();
+  await h.open();
+  const data = new Map();
+  const event = new h.window.Event('dragstart', { bubbles: true });
+  event.dataTransfer = { setData: (type, value) => data.set(type, value) };
+  assert.equal(h.card(1).querySelector('img').draggable, false);
+  h.card(1).dispatchEvent(event);
+  assert.equal(data.get('text/plain'), '![[Worlds/Atlas.assets/1.png]]');
+  const back = new h.window.Event('drop', { bubbles: true, cancelable: true });
+  back.dataTransfer = { types: [...data.keys()], files: [], getData: (type) => data.get(type) || '' };
+  h.card(0).dispatchEvent(back);
+  await tick(20);
+  assert.ok(back.defaultPrevented);
+  assert.ok(!h.notices.some((n) => /import/i.test(n)));
+});
+
+test('plain click replaces, Ctrl toggles, Shift extends, empty space clears', async () => {
+  const h = await createHost();
+  const view = await h.open();
+  const ids = () => [...view.selectedIds].sort().join();
+  h.click(h.card(0));
+  h.click(h.card(1));
+  assert.equal(ids(), 'id-1');
+  h.click(h.card(0), { ctrlKey: true });
+  assert.equal(ids(), 'id-0,id-1');
+  h.click(h.card(1), { ctrlKey: true });
+  assert.equal(ids(), 'id-0');
+  h.click(h.card(2), { shiftKey: true });
+  assert.equal(ids(), 'id-0,id-1,id-2');
+  assert.equal(h.card(2).getAttribute('aria-pressed'), 'true');
+  h.click(h.select('.ail-grid'));
+  assert.equal(ids(), '');
+  assert.ok(h.select('.ail-selection-bar').hidden);
+});
+
+test('a double-click opens the first clicked image even when the gallery moves underneath', async () => {
+  const h = await createHost();
+  const view = await h.open();
+  let zoomed;
+  view.zoomImage = (item) => (zoomed = item.id);
+  h.click(h.card(2));
+  h.click(h.card(1), { detail: 2 });
+  h.card(1).dispatchEvent(new h.window.MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+  assert.equal(zoomed, 'id-2');
+  assert.deepEqual([...view.selectedIds], ['id-2']);
+  // The bar that just appeared may be under the pointer: its buttons must ignore the second click.
+  let pressed = false;
+  h.button('Trash', h.select('.ail-selection-bar')).onclick = () => (pressed = true);
+  h.click(h.card(2));
+  h.click(h.button('Trash', h.select('.ail-selection-bar')), { detail: 2 });
+  assert.equal(pressed, false);
+});
+
+test('sorting by a column keeps the selection and persists the order', async () => {
+  const h = await createHost();
+  const view = await h.open();
+  await view.saveDisplay({ viewMode: 'list' });
+  h.click(h.card(1));
+  h.click(h.button('Name', h.select('.ail-list-header')));
+  await tick(10);
+  h.click(h.button('Name ↑', h.select('.ail-list-header')));
+  await tick(10);
+  assert.deepEqual([...view.selectedIds], ['id-1']);
+  assert.deepEqual(h.catalog().display.sort, { key: 'name', direction: 'desc' });
+  assert.deepEqual(
+    h.all('.ail-card').map((c) => c.dataset.itemId),
+    ['id-2', 'id-1', 'id-0'],
+  );
+});
+
+test('every view mode renders the same cards; unchanged cards keep their elements', async () => {
+  const h = await createHost();
+  const view = await h.open();
+  for (const viewMode of ['mosaic', 'list', 'grid']) {
+    await view.saveDisplay({ viewMode });
+    assert.equal(h.all('.ail-card').length, 3);
+    assert.equal(!!h.select('.ail-list-header'), viewMode === 'list');
+  }
+  const [a, b] = [h.card(0), h.card(1)];
+  await view.updateItem('id-0', { note: 'changed', tags: ['new'] });
+  assert.equal(h.card(0), a);
+  assert.equal(h.card(1), b);
+  assert.equal(a.querySelector('.ail-card-note').textContent, 'changed');
+  assert.equal(a.querySelector('.ail-card-tag').textContent, 'new');
+  view.query = 'changed';
+  view.renderGrid();
+  assert.equal(h.all('.ail-card').length, 1);
+  view.query = '';
+  view.renderGrid();
+  assert.deepEqual(
+    h.all('.ail-card').map((c) => c.dataset.itemId),
+    ['id-0', 'id-1', 'id-2'],
+  );
+});
+
+test('typing two tags in a row keeps the field, the focus and both tags', async () => {
+  const h = await createHost({ notes: 1, delay: 2 });
+  await h.open();
+  h.click(h.card(0));
+  await tick(20);
+  const input = tagField(h);
+  input.focus();
+  input.value = 'village';
+  enter(h, input);
+  await tick(3);
+  input.value = 'har';
+  await tick(80);
+  assert.equal(tagField(h), input);
+  assert.equal(h.document.activeElement, input);
+  assert.equal(input.value, 'har');
+  input.value = 'harbor';
+  enter(h, input);
+  await h.settle();
+  assert.deepEqual(h.item(0).tags, ['base', 'village', 'harbor']);
+  assert.equal(h.item(0).attachedNote.conflict, undefined);
+  assert.match(h.text('Worlds/Atlas.notes/Image 0.md'), /harbor/);
+});
+
+test('inspector edits annotation, stars, name and sources, and removes tags', async () => {
+  const h = await createHost();
+  const view = await h.open();
+  h.click(h.card(0));
+  await tick(10);
+  const note = h.select('.ail-inspector textarea');
+  note.value = 'A creature';
+  await note.onchange();
+  assert.equal(h.item(0).note, 'A creature');
+  const stars = h.all('.ail-stars button');
+  h.click(stars[3]);
+  await tick(10);
+  assert.equal(h.item(0).stars, 4);
+  assert.equal(stars.map((b) => b.textContent).join(''), '★★★★☆');
+  h.click(stars[3]);
+  await tick(10);
+  assert.equal(h.item(0).stars, 0);
+  const page = h.select('.ail-source-editor input');
+  page.value = 'https://example.org/pin';
+  await page.onchange();
+  assert.equal(h.item(0).source.pageUrl, 'https://example.org/pin');
+  h.click(h.select('.ail-inspector .ail-tag button'));
+  await tick(10);
+  assert.deepEqual(h.item(0).tags, []);
+  assert.equal(h.all('.ail-inspector .ail-tag').length, 0);
+  await view.undo();
+  assert.deepEqual(h.item(0).tags, ['base']);
+});
+
+test('text being typed is not replaced when the note changes elsewhere', async () => {
+  const h = await createHost({ notes: 1 });
+  await h.open();
+  h.click(h.card(0));
+  await tick(10);
+  const field = h.select('.ail-inspector textarea');
+  field.value = 'still typing';
+  const path = 'Worlds/Atlas.notes/Image 0.md';
+  await h.vault.modify(h.node(path), h.text(path).replace('  - base', '  - base\n  - fromnote'));
+  await h.settle();
+  assert.equal(field.value, 'still typing');
+  assert.deepEqual(h.item(0).tags, ['base', 'fromnote']);
+  assert.match(h.select('.ail-inspector .ail-tags').textContent, /fromnote/);
+});
+
+test('bulk tags reach only the selection and write the catalog a bounded number of times', async () => {
+  const h = await createHost({ items: 40, notes: 30 });
+  const view = await h.open();
+  view.selectedIds = new Set(Array.from({ length: 30 }, (_, n) => 'id-' + n));
+  view.paintSelectionBar();
+  const input = h.select('.ail-batch-tags input');
+  input.focus();
+  input.value = 'shared, shared';
+  enter(h, input);
+  await h.settle(600);
+  const { items } = h.catalog();
+  assert.ok(items.slice(0, 30).every((i) => i.tags.join() === 'base,shared'));
+  assert.ok(items.slice(30).every((i) => i.tags.join() === 'base'));
+  assert.match(h.text('Worlds/Atlas.notes/Image 29.md'), /shared/);
+  assert.match(h.text('Worlds/Atlas.notes/Image 29.md'), /free text/);
+  assert.equal(h.writes.filter((p) => p.endsWith('.imagelib')).length, 2);
+  assert.equal(h.select('.ail-batch-tags input'), input);
+  assert.equal(input.value, '');
+  await view.undo();
+  await h.settle(600);
+  assert.ok(h.catalog().items.every((i) => i.tags.join() === 'base'));
+  assert.ok(!h.text('Worlds/Atlas.notes/Image 29.md').includes('shared'));
+});
+
+test('selection outside the active filter is announced', async () => {
+  const h = await createHost();
+  const view = await h.open();
+  h.click(h.card(0));
+  view.query = '"image 2"';
+  view.renderGrid();
+  assert.match(h.select('.ail-selection-bar span').textContent, /1 selected · 1 outside the filter/);
+});
+
+test('display changes and edits made together are both kept', async () => {
+  const h = await createHost({ delay: 1 });
+  const view = await h.open();
+  await Promise.all([
+    view.updateItem('id-0', { stars: 5 }),
+    view.saveDisplay({ name: false }),
+    view.updateItem('id-1', { stars: 4 }),
+    view.saveDisplay({ thumbnailSize: 240 }),
+  ]);
+  const { items, display } = h.catalog();
+  assert.deepEqual([items[0].stars, items[1].stars, display.name, display.thumbnailSize], [5, 4, false, 240]);
+});
+
+test('zoom follows navigation, and its menu and tools act on the displayed image', async () => {
+  const h = await createHost();
+  const view = await h.open();
+  const acted = [];
+  view.copyNativeImage = async (item) => acted.push('copy ' + item.id);
+  view.imageNote = async (item) => acted.push('note ' + item.id);
+  view.cropImage = async (item) => acted.push('detail ' + item.id);
+  view.zoomImage(view.catalogData.items[0]);
+  const { keys, contentEl } = h.modals.at(-1);
+  keys.ArrowRight();
+  assert.match(contentEl.querySelector('img').src, /1\.png$/);
+  contentEl
+    .querySelector('.ail-zoom-viewport')
+    .dispatchEvent(new h.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  assert.deepEqual(
+    h.menus.at(-1).entries.map((e) => e.title),
+    ['Copy image'],
+  );
+  await h.menus.at(-1).entries[0].click();
+  h.click(h.button('Create note', contentEl));
+  h.click(h.button('Mark detail', contentEl));
+  await tick(5);
+  assert.deepEqual(acted, ['copy id-1', 'note id-1', 'detail id-1']);
+});
+
+test('card context menu keeps image and batch actions', async () => {
+  const h = await createHost();
+  await h.open();
+  h.card(1).dispatchEvent(new h.window.MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  const titles = h.menus.at(-1).entries.map((e) => e.title);
+  for (const title of ['Copy image', 'Export selection', 'Undo']) assert.ok(titles.includes(title), title);
+});
+
+test('missing files can be located again, and that can be undone', async () => {
+  const h = await createHost();
+  const view = await h.open();
+  await view.updateItem('id-0', { file: 'gone.png', thumbnail: 'gone.thumb.png' });
+  await view.relocate('gone.png', h.node('Worlds/Atlas.assets/0.png'));
+  assert.equal(h.item(0).file, 'Worlds/Atlas.assets/0.png');
+  assert.equal(h.item(0).hashAlgorithm, 'sha256');
+  await view.undo();
+  assert.equal(h.item(0).file, 'gone.png');
+});
+
+test('a sync problem is shown on the image instead of claiming it is synchronized', async () => {
+  const h = await createHost({ notes: 1 });
+  await h.open();
+  h.click(h.card(0));
+  await tick(10);
+  const status = () => h.select('.ail-inspector').textContent;
+  assert.match(status(), /sync with the note/);
+  const path = 'Worlds/Atlas.notes/Image 0.md',
+    text = h.text(path);
+  await h.vault.modify(h.node(path), text.replace('## Annotation', '## Mine'));
+  await h.settle();
+  assert.match(status(), /Not synchronized: Keep exactly one annotation/);
+  await h.vault.modify(h.node(path), text);
+  await h.settle();
+  assert.match(status(), /sync with the note/);
+});
+
+test('closing the library saves the field in use and gives the Properties pane back', async () => {
+  const h = await createHost();
+  const properties = h.createLeaf(h.workspace.rightSplit);
+  await properties.setViewState({ type: 'file-properties', state: { pinned: 'mine' } });
+  const view = await h.open();
+  h.click(h.card(0));
+  await tick(10);
+  assert.equal(properties.state.type, 'arddhu-image-actions');
+  const note = h.select('.ail-inspector textarea');
+  note.focus();
+  note.value = 'unsaved';
+  note.addEventListener('blur', () => note.dispatchEvent(new h.window.Event('change')));
+  await view.leaf.detach();
+  assert.equal(h.item(0).note, 'unsaved');
+  assert.equal(properties.state.type, 'file-properties');
+  assert.match(h.select('.ail-inspector').textContent, /Select an image/);
+  assert.ok(!h.notices.some((n) => /null|undefined/.test(n)), h.notices.join());
+});
+
+test('disabling the plugin restores the pane and removes explorer changes', async () => {
+  const h = await createHost();
+  const properties = h.createLeaf(h.workspace.rightSplit);
+  await properties.setViewState({ type: 'file-properties' });
+  await h.open();
+  h.click(h.card(0));
+  await tick(10);
+  h.plugin.unload();
+  await tick(10);
+  assert.equal(properties.state.type, 'file-properties');
+  assert.equal(h.plugin.libraryTree.documents.size, 0);
+});
+
+test('a pane left behind by an earlier session is returned at startup', async () => {
+  const h = await createHost();
+  const leaf = h.createLeaf(h.workspace.rightSplit);
+  await leaf.setViewState({ type: 'arddhu-image-actions', state: { previous: { type: 'backlink' } } });
+  await h.plugin.restorePanes();
+  assert.equal(leaf.state.type, 'backlink');
+});
+
+test('opening a note restores the outline without reopening a closed sidebar', async () => {
+  const h = await createHost();
+  await h.createLeaf(h.workspace.rightSplit).setViewState({ type: 'outline' });
+  const view = await h.open();
+  h.click(h.card(0));
+  await tick(10);
+  h.workspace.revealed.length = 0;
+  await h.open('Inbox.md');
+  assert.equal(view.selectedIds.size, 1, 'library still on screen');
+  view.containerEl.hidden = true;
+  h.workspace.rightSplit.collapsed = true;
+  await h.open('Inbox.md');
+  await tick(5);
+  assert.equal(view.selectedIds.size, 0);
+  assert.deepEqual(h.workspace.revealed, []);
+  h.workspace.rightSplit.collapsed = false;
+  h.click(h.card(0));
+  await tick(5);
+  await h.open('Inbox.md');
+  await tick(5);
+  assert.equal(h.workspace.revealed.at(-1), 'outline');
+});
+
+test('changing the language skips tabs that are not loaded and never touches user data', async () => {
+  const h = await createHost();
+  await h.open();
+  const before = h.text('Worlds/Atlas.imagelib');
+  h.leaves.push({ state: { type: LIBRARY }, view: { getViewType: () => LIBRARY } });
+  await h.plugin.setLanguage('pt-BR');
+  assert.ok(h.button('Importar imagens'));
+  assert.equal(h.plugin.settings.language, 'pt-BR');
+  assert.equal(h.text('Worlds/Atlas.imagelib'), before);
+});
+
+test('loading a vault does not scan it once per file', async () => {
+  const files = Object.fromEntries(Array.from({ length: 300 }, (_, n) => [`Notes/n${n}.md`, 'x']));
+  const h = await createHost({ files });
+  let scans = 0;
+  const original = h.vault.getFiles;
+  h.vault.getFiles = () => (scans++, original());
+  for (let n = 0; n < 50; n++) await h.vault.create(`Notes/new${n}.md`, 'x');
+  await h.settle();
+  assert.ok(scans < 5, `${scans} scans`);
+});
+
+test('duplicate checks read only files of the same size', async () => {
+  const h = await createHost({ items: 3 });
+  const view = await h.open();
+  for (const item of view.catalogData.items) h.node(item.file).stat = { size: 5000 };
+  await view.importFile(picture('unique.png', 7));
+  assert.equal(h.binaryReads, 0);
 });

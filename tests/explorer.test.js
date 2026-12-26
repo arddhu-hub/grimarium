@@ -57,3 +57,26 @@ test('explorer refresh ignores unrelated documents and malformed catalogs and re
   await tree.refresh();
   assert.equal(tree.catalogs.has('B.imagelib'), false);
 });
+
+test('image folders with anything the user added stay visible', async () => {
+  const doc = {
+    type: 'arddhu-image-library',
+    items: [{ file: 'L.assets/a.png', thumbnail: 'L.assets/a.thumb.png' }],
+  };
+  const paths = [
+    'L.assets/a.png',
+    'L.assets/a.thumb.png',
+    'Typora.assets/12345678-1234-1234-1234-123456789012.png',
+  ];
+  const vault = {
+    getFiles: () => ['L.imagelib', ...paths].map((path) => ({ path, extension: path.split('.').pop() })),
+    getAbstractFileByPath: () => null,
+    read: async () => JSON.stringify(doc),
+  };
+  const tree = new LibraryTree({ vault });
+  await tree.refresh();
+  assert.deepEqual([...tree.assetFolders], ['L.assets']);
+  paths.push('L.assets/map.pdf');
+  await tree.refresh();
+  assert.equal(tree.assetFolders.size, 0);
+});

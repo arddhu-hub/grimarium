@@ -7,6 +7,9 @@ function http(value, base) {
     return '';
   }
 }
+// Marks our own cards, so dropping one back on a library is not taken for an import.
+const CARD_DRAG = 'application/x-grimarium-card';
+const isCard = (data) => Array.from(data?.types || []).includes(CARD_DRAG);
 function capture(data) {
   const read = (t) => {
     try {
@@ -29,17 +32,22 @@ function extract(payload, Parser) {
     .map((s) => http(s.trim()))
     .filter(Boolean);
   let pageUrl = '',
-    imageUrl = '';
+    imageUrl = '',
+    dataUrl = '';
   if (payload.html) {
     const doc = new Parser().parseFromString(payload.html, 'text/html');
     const img = doc.querySelector('img');
     const anchor = img?.closest('a') || doc.querySelector('a');
     pageUrl = http(anchor?.getAttribute('href'));
-    imageUrl = http(img?.getAttribute('src'), pageUrl || urls[0]);
+    const src = img?.getAttribute('src') || '';
+    imageUrl = http(src, pageUrl || urls[0]);
+    // An inline preview is the image that was dragged; the page behind it may show another one.
+    if (/^data:image\//i.test(src)) dataUrl = src;
   }
-  imageUrl = imageUrl || urls.find((u) => /\.(png|jpe?g|gif|webp|bmp)(?:[?#]|$)/i.test(u)) || '';
+  if (!dataUrl)
+    imageUrl = imageUrl || urls.find((u) => /\.(png|jpe?g|gif|webp|bmp)(?:[?#]|$)/i.test(u)) || '';
   pageUrl = pageUrl || urls.find((u) => u !== imageUrl) || '';
-  return { pageUrl, imageUrl };
+  return dataUrl ? { pageUrl, imageUrl, dataUrl } : { pageUrl, imageUrl };
 }
 function pageImage(html, base, Parser) {
   const doc = new Parser().parseFromString(html, 'text/html');
@@ -57,6 +65,6 @@ function extension(bytes) {
   if (s.startsWith('GIF8')) return 'gif';
   if (s.startsWith('RIFF') && s.slice(8) === 'WEBP') return 'webp';
   if (s.startsWith('BM')) return 'bmp';
-  throw Error('A resposta não contém uma imagem compatível');
+  throw Error('O conteúdo não é uma imagem PNG, JPEG, WebP, GIF ou BMP');
 }
-module.exports = { http, capture, extract, pageImage, extension };
+module.exports = { CARD_DRAG, isCard, http, capture, extract, pageImage, extension };

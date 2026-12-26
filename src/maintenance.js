@@ -7,12 +7,13 @@ const { t, Notice, button } = require('./host');
 const { FilePicker } = require('./modals');
 
 module.exports = {
-  async duplicateOf(bytes, hash) {
-    for (const item of this.catalogData.items) {
+  async duplicateOf(bytes, hash, items) {
+    for (const item of items) {
       const states = [item, ...(item.versions || [])];
       for (const state of states) {
         const file = this.app.vault.getAbstractFileByPath(state.file);
-        if (!file) continue;
+        // Different sizes cannot be equal: skip reading the file.
+        if (!file || (file.stat && file.stat.size !== bytes.byteLength)) continue;
         const content = await this.app.vault.readBinary(file);
         if (content.byteLength !== bytes.byteLength) continue;
         if (createHash('sha256').update(Buffer.from(content)).digest('hex') === hash) return item;
@@ -46,13 +47,8 @@ module.exports = {
       const section = modal.contentEl.createDiv('ail-report-group');
       for (const item of group)
         button(section, item.name + (item.trashed ? t(' (lixeira)') : ''), () => {
-          this.showTrash = !!item.trashed;
-          this.query = '';
-          this.selectedId = item.id;
-          this.selectedIds = new Set([item.id]);
-          this.render();
-          this.showDetail();
           modal.close();
+          return this.focusItem(item);
         });
     }
     if (missing.length)
@@ -121,8 +117,6 @@ module.exports = {
           } else if (state.thumbnail === missing) state.thumbnail = file.path;
         }
     });
-    await this.reloadCatalog();
-    if (this.selectedId) this.showDetail(false);
   },
 
   exportSelection() {

@@ -17,12 +17,17 @@ class ActionsView extends ItemView {
     this.contentEl.addClass('ail-inspector');
     this.contentEl.addClass('ail-actions-panel');
   }
+  // What this pane replaced travels with the workspace, so a restart can still give it back.
+  getState() {
+    return { ...super.getState?.(), previous: this.previous };
+  }
+  async setState(state, result) {
+    this.previous = state?.previous;
+    await super.setState?.(state, result);
+  }
 }
 
 class InspectorView extends ItemView {
-  constructor(leaf) {
-    super(leaf);
-  }
   getViewType() {
     return INSPECTOR;
   }
@@ -38,53 +43,67 @@ class InspectorView extends ItemView {
   }
 }
 
+const CREATED = 'created';
+const inDocument = (doc) => (leaf) => !doc || leaf.view.containerEl?.ownerDocument === doc;
+
 const PanelHost = {
   async actionsPanel(owner, reveal) {
     const ws = this.app.workspace,
-      doc = owner.contentEl?.ownerDocument;
-    let leaf = ws.getLeavesOfType(ACTIONS).find((l) => !doc || l.view.containerEl?.ownerDocument === doc);
+      here = inDocument(owner.contentEl?.ownerDocument);
+    let leaf = ws.getLeavesOfType(ACTIONS).find(here);
     if (!leaf && reveal) {
-      leaf = ws
-        .getLeavesOfType('file-properties')
-        .find((l) => !doc || l.view.containerEl?.ownerDocument === doc);
-      if (leaf) {
-        leaf.ailPreviousState = leaf.getViewState();
-      } else {
-        const inspector = ws
-          .getLeavesOfType(INSPECTOR)
-          .find((l) => !doc || l.view.containerEl?.ownerDocument === doc);
+      let previous = CREATED;
+      leaf = ws.getLeavesOfType('file-properties').find(here);
+      if (leaf) previous = leaf.getViewState();
+      else {
+        const inspector = ws.getLeavesOfType(INSPECTOR).find(here);
         if (!inspector) return null;
         leaf = ws.createLeafBySplit(inspector, 'horizontal', false);
       }
-      await leaf.setViewState({ type: ACTIONS, active: false });
+      await leaf.setViewState({ type: ACTIONS, active: false, state: { previous } });
     }
-    if (leaf) {
-      leaf.view.libraryOwner = owner;
-      if (reveal) await ws.revealLeaf(leaf);
-    }
-    return leaf?.view;
+    if (!leaf) return undefined;
+    // Revealing may replace a deferred view, so the owner is recorded afterwards.
+    if (reveal) await ws.revealLeaf(leaf);
+    leaf.view.libraryOwner = owner;
+    return leaf.view;
   },
 
-  async clearActions(owner) {
+  // Returns the pane to what it showed before Grimarium used it.
+  async restorePane(leaf) {
+    const previous = leaf.view.previous ?? leaf.getViewState().state?.previous;
+    if (previous === CREATED) return;
+    if (previous) return leaf.setViewState(previous);
+    // Panes taken over by versions before 1.4.3 did not record what they replaced.
+    if (!this.app.workspace.getLeavesOfType('file-properties').length)
+      return leaf.setViewState({ type: 'file-properties', active: false });
+  },
+
+  async restorePanes() {
+    for (const leaf of this.app.workspace.getLeavesOfType(ACTIONS))
+      if (!leaf.view.libraryOwner) await this.restorePane(leaf);
+  },
+
+  // The library no longer has a selected image, or was closed.
+  async releasePanels(owner) {
+    if (this.inspectorOwner === owner) {
+      this.inspectorOwner = null;
+      owner.detail?.empty();
+      owner.detail?.createEl('p', { text: t('Selecione uma imagem na biblioteca.') });
+    }
+    owner.detailId = null;
+    owner.actionsEl = null;
     for (const leaf of this.app.workspace.getLeavesOfType(ACTIONS)) {
       if (leaf.view.libraryOwner !== owner) continue;
       leaf.view.libraryOwner = null;
       leaf.view.contentEl?.empty();
-      if (leaf.ailPreviousState) {
-        const state = leaf.ailPreviousState;
-        leaf.ailPreviousState = null;
-        await leaf.setViewState(state);
-      }
+      await this.restorePane(leaf);
     }
-    owner.actionsEl = null;
   },
 
   async inspector(reveal = true, owner) {
-    const workspace = this.app.workspace,
-      doc = owner?.contentEl?.ownerDocument;
-    let leaf = workspace
-      .getLeavesOfType(INSPECTOR)
-      .find((l) => !doc || l.view.containerEl?.ownerDocument === doc);
+    const workspace = this.app.workspace;
+    let leaf = workspace.getLeavesOfType(INSPECTOR).find(inDocument(owner?.contentEl?.ownerDocument));
     if (!leaf && reveal) {
       const container = owner?.leaf?.getContainer?.();
       leaf =
@@ -98,30 +117,24 @@ const PanelHost = {
     return leaf?.view;
   },
 
+  // Going to a note gives the sidebar back to the outline, unless the library is still on screen.
   async restoreOutline(sourceLeaf) {
-    if (this.restoringOutline || !this.app.workspace.layoutReady) return;
-    const doc = sourceLeaf?.view?.containerEl?.ownerDocument;
-    const leaves = this.app.workspace
-      .getLeavesOfType(INSPECTOR)
-      .filter((l) => !doc || l.view.containerEl?.ownerDocument === doc);
-    if (!leaves.length) return;
+    const workspace = this.app.workspace;
+    if (this.restoringOutline || !workspace.layoutReady) return;
+    const here = inDocument(sourceLeaf?.view?.containerEl?.ownerDocument);
+    const leaves = workspace.getLeavesOfType(INSPECTOR).filter(here);
+    if (!leaves.length || leaves.some((leaf) => leaf.view.libraryOwner?.isVisible?.())) return;
     this.restoringOutline = true;
     try {
-      for (const leaf of leaves) leaf.view.libraryOwner?.clearSelection();
       for (const leaf of leaves) {
-        const el = leaf.view?.contentEl;
-        if (!el?.empty) continue;
-        el.empty();
-        el.createEl('p', { text: t('Selecione uma imagem na biblioteca.') });
+        const owner = leaf.view.libraryOwner;
+        leaf.view.libraryOwner = null;
+        if (owner) owner.clearSelection();
       }
-      const outline = this.app.workspace
-        .getLeavesOfType('outline')
-        .find((l) => !doc || l.view.containerEl?.ownerDocument === doc);
-      if (outline) {
-        await this.app.workspace.revealLeaf(outline);
-        return;
-      }
-      if (this.app.internalPlugins?.getPluginById('outline')?.enabled)
+      if (leaves[0].getRoot?.()?.collapsed) return; // Never reopen a sidebar the user closed.
+      const outline = workspace.getLeavesOfType('outline').find(here);
+      if (outline) await workspace.revealLeaf(outline);
+      else if (this.app.internalPlugins?.getPluginById('outline')?.enabled)
         await leaves[0].setViewState({ type: 'outline', active: false });
     } finally {
       this.restoringOutline = false;

@@ -48,6 +48,12 @@ function safePath(p) {
     !p.split('/').some((x) => x === '..' || x === '.' || !x)
   );
 }
+// Wikilinks cannot contain # ^ | [ ]; a percent-encoded Markdown embed can.
+function embed(path) {
+  return /[#^|[\]]/.test(path)
+    ? '![](' + path.split('/').map(encodeURIComponent).join('/') + ')'
+    : '![[' + path + ']]';
+}
 function filterItems(items, query) {
   return items.filter((i) =>
     tokens(query.toLowerCase()).every((t) => {
@@ -164,6 +170,7 @@ module.exports = {
   createCatalog,
   parseCatalog,
   safePath,
+  embed,
   filterItems,
   thumbSize,
   tags,

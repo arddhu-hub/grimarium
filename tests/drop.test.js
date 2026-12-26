@@ -47,3 +47,24 @@ test('download signature validation rejects HTML and recognizes image bytes', ()
   assert.equal(D.extension(Uint8Array.from([137, 80, 78, 71]).buffer), 'png');
   assert.throws(() => D.extension(new TextEncoder().encode('<html>').buffer));
 });
+
+test('an inline preview is imported itself instead of the cover of the linked page', () => {
+  class Parser {
+    parseFromString() {
+      return {
+        querySelector: (s) =>
+          s === 'img'
+            ? {
+                getAttribute: () => 'data:image/png;base64,AAAA',
+                closest: () => ({ getAttribute: () => 'https://example.org/results' }),
+              }
+            : null,
+      };
+    }
+  }
+  assert.deepEqual(D.extract({ html: 'x', uri: 'https://example.org/results' }, Parser), {
+    pageUrl: 'https://example.org/results',
+    imageUrl: '',
+    dataUrl: 'data:image/png;base64,AAAA',
+  });
+});

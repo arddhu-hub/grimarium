@@ -1,6 +1,15 @@
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
 const START = '<!-- grimarium:annotation:start -->';
 const END = '<!-- grimarium:annotation:end -->';
+// `quiet` problems are shown in the inspector only: they are normal while someone is still typing.
+const problem = (message, quiet = false) => Object.assign(Error(message), { quiet });
+const unsupported = (quiet) =>
+  problem(
+    'A anotação tem um título ## ou um bloco de código aberto. Use ### ou feche o bloco para sincronizar com a nota.',
+    quiet,
+  );
+const sameTags = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+const C = require('./catalog');
 const copy = (x) => JSON.parse(JSON.stringify(x));
 function tags(value) {
   if (value === undefined || value === null) return [];
@@ -41,12 +50,15 @@ function parse(text, yaml) {
     // heading-like text inside fenced code blocks and preserve every other section.
     const headings = [];
     let offset = front[0].length,
-      fence = null;
+      fence = null,
+      opened = 0;
     for (const line of text.slice(offset).split(/(?<=\n)/)) {
       const match = /^ {0,3}(`{3,}|~{3,})/.exec(line);
       if (match) {
-        if (!fence) fence = match[1];
-        else if (match[1][0] === fence[0] && match[1].length >= fence.length) fence = null;
+        if (!fence) {
+          fence = match[1];
+          opened = offset;
+        } else if (match[1][0] === fence[0] && match[1].length >= fence.length) fence = null;
       } else if (!fence) {
         const h = /^##[ \t]+(.+?)\s*\r?\n?$/.exec(line);
         if (h) headings.push({ label: h[1], offset, end: offset + line.length });
@@ -59,6 +71,8 @@ function parse(text, yaml) {
     const heading = found[0];
     start = heading.end;
     end = headings.find((h) => h.offset > heading.offset)?.offset ?? text.length;
+    // An unclosed code block would swallow every following section into the annotation.
+    if (fence && opened >= start && opened < end) throw unsupported(true);
   }
   const raw = text.slice(start, end);
   const note = raw
@@ -76,14 +90,24 @@ function write(text, next, yaml) {
     JSON.stringify(parsed.state.tags) === JSON.stringify(next.tags)
       ? text.slice(0, parsed.frontEnd)
       : '---\n' + yaml.stringify(data).trimEnd() + '\n---\n';
-  return (
+  const rest = text.slice(parsed.end);
+  const result =
     front +
     text.slice(parsed.frontEnd, parsed.start) +
     '\n' +
     next.note +
     (parsed.legacy ? '\n' : '\n\n') +
-    text.slice(parsed.end)
-  );
+    rest;
+  // Never store text that reads back differently or moves the boundary of the free sections.
+  let check;
+  try {
+    check = parse(result, yaml);
+  } catch {
+    throw unsupported();
+  }
+  if (!equal(check.state, { note: next.note, tags: tags(next.tags) }) || result.slice(check.end) !== rest)
+    throw unsupported();
+  return result;
 }
 function modernize(text, yaml) {
   const parsed = parse(text, yaml);
@@ -105,14 +129,15 @@ function modernize(text, yaml) {
 function merge(baseline, catalog, note) {
   const result = {},
     conflicts = [];
-  for (const key of ['note', 'tags']) {
-    const same = (a, b) =>
-      key === 'tags' ? JSON.stringify([...a].sort()) === JSON.stringify([...b].sort()) : a === b;
-    if (same(catalog[key], note[key])) result[key] = copy(catalog[key]);
-    else if (same(catalog[key], baseline[key])) result[key] = copy(note[key]);
-    else if (same(note[key], baseline[key])) result[key] = copy(catalog[key]);
-    else conflicts.push(key);
-  }
+  if (catalog.note === note.note || note.note === baseline.note) result.note = catalog.note;
+  else if (catalog.note === baseline.note) result.note = note.note;
+  else conflicts.push('note');
+  // Tags are a set: additions and removals from both sides combine, so they never conflict.
+  const kept = (tag) =>
+    !baseline.tags.includes(tag) || (catalog.tags.includes(tag) && note.tags.includes(tag));
+  result.tags = sameTags(catalog.tags, note.tags)
+    ? copy(catalog.tags)
+    : [...new Set([...catalog.tags, ...note.tags])].filter(kept);
   return { state: result, conflicts };
 }
 function create(item, yaml) {
@@ -129,7 +154,7 @@ function create(item, yaml) {
     '',
     '# ' + noteTitle(item, t),
     '',
-    '![[' + item.file + ']]',
+    C.embed(item.file),
     '',
     source
       ? '[' + t('Ver origem') + '](' + source.replace(/[\s()]/g, (c) => encodeURIComponent(c)) + ')'
@@ -150,7 +175,9 @@ function noteName(name, t = (x) => x) {
     .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
     .replace(/[. ]+$/, '')
     .slice(0, 100);
-  return !base || /^[a-f\d-]{24,}$/i.test(base) ? t('Referência de imagem') : base;
+  if (!base || /^[a-f\d-]{24,}$/i.test(base)) return t('Referência de imagem');
+  // Device names cannot be files on Windows.
+  return /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(base) ? '_' + base : base;
 }
 function noteTitle(item, t = (x) => x) {
   const base = noteName(item.name, t);
@@ -163,13 +190,15 @@ function noteTitle(item, t = (x) => x) {
     .slice(0, 60);
   return base + (label ? ' - ' + label : '');
 }
+const key = (path, id) => path + '\n' + id;
 class NoteSync {
-  constructor({ vault, operations, yaml, notice = () => {}, changed = () => {} }) {
-    Object.assign(this, { vault, operations, yaml, notice, changed });
+  constructor({ vault, operations, yaml, notice = () => {}, changed = () => {}, settled = async () => {} }) {
+    Object.assign(this, { vault, operations, yaml, notice, changed, settled });
     this.queue = Promise.resolve();
     this.catalogs = new Map();
-    this.pending = new Set();
-    this.reported = new Set();
+    this.pending = new Map();
+    this.failures = new Map();
+    this.reported = new Map();
     this.stopped = false;
   }
   enqueue(fn) {
@@ -177,124 +206,154 @@ class NoteSync {
     this.queue = task.catch(() => {});
     return task;
   }
-  index(path, doc) {
-    this.catalogs.set(
-      path,
-      doc.items.filter((i) => i.attachedNote).map((i) => ({ id: i.id, path: i.attachedNote.path })),
-    );
+  // Remembers which notes a catalog owns and returns the records whose note is behind.
+  index(path, doc, text) {
+    const notes = [],
+      behind = [];
+    for (const item of doc.items) {
+      if (!item.attachedNote) continue;
+      notes.push({ id: item.id, path: item.attachedNote.path });
+      if (!item.attachedNote.sync || !equal(state(item), item.attachedNote.sync)) behind.push(item.id);
+    }
+    this.catalogs.set(path, { notes, text });
+    return behind;
   }
   async scan() {
     for (const file of this.vault.getFiles().filter((f) => f.extension === 'imagelib'))
       try {
-        const doc = JSON.parse(await this.vault.read(file));
-        if (doc.type === 'arddhu-image-library') this.index(file.path, doc);
+        const text = await this.vault.read(file),
+          doc = JSON.parse(text);
+        if (doc.type === 'arddhu-image-library') this.index(file.path, doc, text);
       } catch {}
   }
+  // A file changed in the vault. Notes synchronize alone; an outside catalog edit synchronizes everything.
   schedule(path) {
-    if (this.stopped) return;
-    for (const [catalog, notes] of this.catalogs)
-      if (path === catalog || notes.some((n) => n.path === path)) this.pending.add(catalog);
-    if (this.timer) clearTimeout(this.timer);
+    if (/\.imagelib$/i.test(path)) this.request(path, [], true);
+    else
+      for (const [catalog, { notes }] of this.catalogs) {
+        const ids = notes.filter((n) => n.path === path).map((n) => n.id);
+        if (ids.length) this.request(catalog, ids);
+      }
+  }
+  request(catalog, ids, external = false) {
+    if (this.stopped || (!ids.length && !external)) return;
+    const waiting = this.pending.get(catalog);
+    this.pending.set(catalog, {
+      ids: new Set([...(waiting?.ids || []), ...ids]),
+      external: external || !!waiting?.external,
+    });
+    clearTimeout(this.timer);
     this.timer = setTimeout(() => {
-      const paths = [...this.pending];
+      const work = [...this.pending];
       this.pending.clear();
-      for (const catalog of paths) this.syncCatalog(catalog).catch((e) => this.notice(e.message));
+      for (const [path, { ids, external }] of work)
+        this.syncCatalog(path, [...ids], external).catch((e) => this.notice(e.message));
     }, 250);
+  }
+  // Called after our own catalog writes.
+  written(path, doc, text) {
+    this.request(path, this.index(path, doc, text));
+  }
+  forget(path) {
+    this.catalogs.delete(path);
+    this.pending.delete(path);
+  }
+  moved(moves, follow) {
+    this.catalogs = new Map(
+      [...this.catalogs].map(([path, { notes, text }]) => [
+        follow(path, moves),
+        { text, notes: notes.map((n) => ({ ...n, path: follow(n.path, moves) })) },
+      ]),
+    );
+    this.pending = new Map([...this.pending].map(([path, ids]) => [follow(path, moves), ids]));
   }
   stop() {
     this.stopped = true;
-    if (this.timer) clearTimeout(this.timer);
+    clearTimeout(this.timer);
     this.pending.clear();
   }
-  rename(oldPath, newPath) {
-    return this.enqueue(async () => {
-      if (this.catalogs.has(oldPath)) {
-        this.catalogs.set(newPath, this.catalogs.get(oldPath));
-        this.catalogs.delete(oldPath);
-      }
-      const fix = (path) =>
-        path === oldPath || path?.startsWith(oldPath + '/') ? newPath + path.slice(oldPath.length) : path;
-      for (const [catalog, notes] of this.catalogs) {
-        if (!notes.some((n) => fix(n.path) !== n.path)) continue;
-        const result = await this.operations.transaction(
-          [catalog],
-          'Atualizar caminho da nota',
-          (docs) => {
-            for (const item of docs[catalog].items) {
-              if (item.attachedNote) item.attachedNote.path = fix(item.attachedNote.path);
-              for (const crop of item.crops || []) crop.notePath = fix(crop.notePath);
-            }
-          },
-          { history: false },
-        );
-        this.index(catalog, result.docs[catalog]);
-      }
-    });
+  failure(path, id) {
+    return this.failures.get(key(path, id))?.message;
   }
-  async syncCatalog(path) {
+  fail(path, item, error) {
+    const at = key(path, item.id);
+    const fresh = this.failures.get(at)?.message !== error.message;
+    this.failures.set(at, error);
+    if (!error.quiet) this.report(at, item.name + ': ' + error.message);
+    if (fresh) this.changed(path, item.id);
+  }
+  report(at, message) {
+    if (this.reported.get(at) === message) return;
+    this.reported.set(at, message);
+    this.notice(message);
+  }
+  succeed(path, id) {
+    const at = key(path, id);
+    this.reported.delete(at);
+    if (this.failures.delete(at)) this.changed(path, id);
+  }
+
+  // Without `ids`, synchronizes every note. With `external`, does so only if someone else changed the file.
+  async syncCatalog(path, ids = null, external = false) {
     return this.enqueue(async () => {
+      await this.settled();
       if (this.stopped) return;
       const file = this.vault.getAbstractFileByPath(path);
-      if (!file) return;
-      const doc = JSON.parse(await this.vault.read(file));
-      this.index(path, doc);
-      for (const item of doc.items.filter((i) => i.attachedNote))
+      if (!file) return this.forget(path);
+      const text = await this.vault.read(file);
+      if (external && text !== this.catalogs.get(path)?.text) ids = null;
+      if (ids && !ids.length) return;
+      let doc;
+      try {
+        doc = C.parseCatalog(text);
+      } catch {
+        return; // Half-synchronized or incompatible: the library view explains it.
+      }
+      this.index(path, doc, text);
+      const targets = doc.items.filter((i) => i.attachedNote && (!ids || ids.includes(i.id)));
+      const outcomes = [];
+      for (const item of targets)
         try {
-          await this.syncItem(path, item.id);
-        } catch (e) {
-          const key = path + item.id + e.message;
-          if (!this.reported.has(key)) {
-            this.reported.add(key);
-            this.notice(item.name + ': ' + e.message);
-          }
+          outcomes.push(await this.reconcile(item));
+        } catch (error) {
+          this.fail(path, item, error);
         }
+      await this.record(path, outcomes);
+      for (const outcome of outcomes)
+        if (outcome.conflict)
+          this.report(
+            key(path, outcome.id),
+            'Conflito na nota de ' + outcome.name + '. Abra Resolver na imagem; nenhum lado foi substituído.',
+          );
+        else this.succeed(path, outcome.id);
     });
   }
-  async snapshot(path, id) {
-    const file = this.vault.getAbstractFileByPath(path);
-    if (!file) throw Error('Biblioteca não encontrada');
-    const doc = JSON.parse(await this.vault.read(file));
-    const item = doc.items.find((i) => i.id === id);
-    if (!item?.attachedNote) throw Error('Imagem sem nota anexada');
+
+  // Brings one note up to date and describes what the catalog must record. Never writes the catalog.
+  async reconcile(item, preference) {
     const noteFile = this.vault.getAbstractFileByPath(item.attachedNote.path);
     if (!noteFile) throw Error('Nota anexada ausente: ' + item.attachedNote.path);
-    const text = await this.vault.read(noteFile);
-    const parsed = parse(text, this.yaml);
-    if (parsed.data.grimarium?.imageId !== id)
+    const text = await this.vault.read(noteFile),
+      parsed = parse(text, this.yaml);
+    if (parsed.data.grimarium?.imageId !== item.id)
       throw Error('O identificador da nota não corresponde à imagem');
-    return { item, noteFile, text, note: parsed.state, catalog: state(item) };
-  }
-  async syncItem(path, id, preference) {
-    const snapshot = await this.snapshot(path, id),
-      { item, noteFile, text, note, catalog } = snapshot;
-    const baseline = item.attachedNote.sync;
+    const baseline = item.attachedNote.sync,
+      catalog = state(item),
+      note = parsed.state;
     if (!baseline) throw Error('Sincronização sem referência inicial; reanexe a nota');
     const merged = merge(baseline, catalog, note);
     if (preference) {
       const conflict = item.attachedNote.conflict;
       if (!conflict || !equal(conflict.catalog, catalog) || !equal(conflict.note, note))
         throw Error('Os dados mudaram. Abra novamente a resolução de conflito.');
-      const selected = preference === 'note' ? note : catalog;
-      for (const field of merged.conflicts) merged.state[field] = copy(selected[field]);
+      for (const field of merged.conflicts)
+        merged.state[field] = copy((preference === 'note' ? note : catalog)[field]);
       merged.conflicts = [];
     }
-    if (merged.conflicts.length) {
-      const conflict = { catalog, note, fields: merged.conflicts };
-      if (JSON.stringify(item.attachedNote.conflict) !== JSON.stringify(conflict))
-        await this.commit(path, id, snapshot, (current) => {
-          current.attachedNote.conflict = conflict;
-        });
-      const key = path + id + JSON.stringify(conflict);
-      if (!this.reported.has(key)) {
-        this.reported.add(key);
-        this.notice(
-          'Conflito na nota de ' + item.name + '. Abra Resolver na imagem; nenhum lado foi substituído.',
-        );
-      }
-      return { conflict };
-    }
-    const next = merged.state;
-    const formatted = modernize(text, this.yaml);
+    const outcome = { id: item.id, name: item.name, notePath: item.attachedNote.path, seen: catalog };
+    if (merged.conflicts.length) return { ...outcome, conflict: { catalog, note, fields: merged.conflicts } };
+    const next = merged.state,
+      formatted = modernize(text, this.yaml);
     if (!equal(note, next) || formatted !== text) {
       const replacement = write(formatted, next, this.yaml);
       const replace = (current) => {
@@ -302,57 +361,80 @@ class NoteSync {
         return replacement;
       };
       if (this.vault.process) await this.vault.process(noteFile, replace);
-      else {
-        const current = await this.vault.read(noteFile);
-        await this.vault.modify(noteFile, replace(current));
-      }
+      else await this.vault.modify(noteFile, replace(await this.vault.read(noteFile)));
     }
-    if (!equal(catalog, next) || !equal(baseline, next) || item.attachedNote.conflict)
-      await this.commit(path, id, snapshot, (current) => {
-        current.note = next.note;
-        current.tags = next.tags;
-        current.attachedNote.sync = copy(next);
-        delete current.attachedNote.conflict;
-      });
-    return { state: next };
+    return { ...outcome, next };
   }
-  async commit(path, id, snapshot, edit) {
-    const result = await this.operations.transaction(
-      [path],
-      'Sincronizar nota',
-      (docs) => {
-        const current = docs[path].items.find((i) => i.id === id);
-        if (
-          !current?.attachedNote ||
-          current.attachedNote.path !== snapshot.item.attachedNote.path ||
-          !equal(state(current), snapshot.catalog)
-        )
-          throw Error('A imagem mudou durante a sincronização. Tente novamente.');
-        edit(current);
-      },
-      { history: false },
+
+  // One catalog write for the whole round.
+  async record(path, outcomes) {
+    const touched = new Set();
+    const apply = (docs) => {
+      touched.clear();
+      const items = new Map(docs[path].items.map((i) => [i.id, i]));
+      for (const outcome of outcomes) {
+        const item = items.get(outcome.id);
+        if (item?.attachedNote?.path !== outcome.notePath) continue;
+        const attached = item.attachedNote,
+          before = JSON.stringify([item.note, item.tags, attached]);
+        if (outcome.conflict) {
+          if (equal(state(item), outcome.seen)) attached.conflict = outcome.conflict;
+        } else {
+          // The catalog may have been edited while the note was being written: `next` is what the
+          // note holds now, so merge it with the newer catalog instead of reporting a conflict.
+          const { state: result, conflicts } = merge(outcome.seen, state(item), outcome.next);
+          for (const field of ['note', 'tags']) {
+            if (conflicts.includes(field)) continue;
+            if (field === 'note' ? item.note !== result.note : !sameTags(item.tags, result.tags))
+              item[field] = copy(result[field]);
+            attached.sync[field] = copy(outcome.next[field]);
+          }
+          if (!conflicts.length) delete attached.conflict;
+        }
+        if (JSON.stringify([item.note, item.tags, attached]) !== before) touched.add(item.id);
+      }
+    };
+    if (!outcomes.length) return;
+    const { docs } = await this.operations.transaction([path], 'Sincronizar nota', apply, { history: false });
+    for (const id of touched) this.changed(path, id);
+    // Whatever the catalog gained meanwhile still has to reach the notes.
+    const ids = new Set(outcomes.filter((o) => !o.conflict).map((o) => o.id));
+    this.request(
+      path,
+      this.index(path, docs[path], JSON.stringify(docs[path], null, 2)).filter((id) => ids.has(id)),
     );
-    this.index(path, result.docs[path]);
-    this.changed(path, id);
   }
+
   resolve(path, id, side) {
-    return this.enqueue(() => this.syncItem(path, id, side));
+    return this.enqueue(async () => {
+      const item = await this.item(path, id);
+      if (!item.attachedNote) throw Error('Imagem sem nota anexada');
+      const outcome = await this.reconcile(item, side);
+      await this.record(path, [outcome]);
+      this.succeed(path, id);
+    });
+  }
+  async item(path, id) {
+    const file = this.vault.getAbstractFileByPath(path);
+    if (!file) throw Error('Biblioteca não encontrada');
+    const item = C.parseCatalog(await this.vault.read(file)).items.find((i) => i.id === id);
+    if (!item) throw Error('Imagem não encontrada');
+    return item;
   }
   async attach(path, id, notePath) {
     return this.enqueue(async () => {
-      const catalog = JSON.parse(await this.vault.read(this.vault.getAbstractFileByPath(path))),
-        item = catalog.items.find((i) => i.id === id);
-      if (!item) throw Error('Imagem não encontrada');
+      const item = await this.item(path, id);
       if (item.attachedNote && this.vault.getAbstractFileByPath(item.attachedNote.path))
         return item.attachedNote.path;
       if (this.vault.getAbstractFileByPath(notePath)) throw Error('Já existe uma nota nesse caminho');
-      await this.vault.create(notePath, create(item, this.yaml));
-      const result = await this.operations.transaction([path], 'Criar nota da imagem', (docs) => {
+      const text = create(item, this.yaml);
+      if (!equal(parse(text, this.yaml).state, state(item))) throw unsupported();
+      await this.vault.create(notePath, text);
+      await this.operations.transaction([path], 'Criar nota da imagem', (docs) => {
         const current = docs[path].items.find((i) => i.id === id);
         if (
           !current ||
           current.attachedNote?.path !== item.attachedNote?.path ||
-          (current.attachedNote && this.vault.getAbstractFileByPath(current.attachedNote.path)) ||
           !equal(state(current), state(item))
         )
           throw Error('A imagem mudou; a nota criada foi preservada.');
@@ -362,7 +444,7 @@ class NoteSync {
           ...(item.attachedNote ? { recoveredFrom: copy(item.attachedNote) } : {}),
         };
       });
-      this.index(path, result.docs[path]);
+      this.succeed(path, id);
       return notePath;
     });
   }

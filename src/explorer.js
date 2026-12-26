@@ -9,42 +9,87 @@ function children(doc, vault) {
     return [{ path, label: path.split('/').pop().replace(/\.md$/i, '') }];
   });
 }
+const UUID_IMAGE = /^[0-9a-f-]{36}(?:\.thumb)?\.(png|jpe?g|jfif|gif|webp|bmp)$/i;
+const folderOf = (path) => path.split('/').slice(0, -1).join('/');
+function ownedFiles(doc) {
+  const paths = [];
+  for (const item of doc.items || []) {
+    for (const state of [item, ...(item.versions || [])]) paths.push(state.file, state.thumbnail);
+    for (const crop of item.crops || []) paths.push(crop.file);
+  }
+  return paths.filter(Boolean);
+}
+
 class LibraryTree {
-  constructor({ vault, workspace, notice }) {
-    Object.assign(this, { vault, workspace, notice });
+  constructor({ vault, workspace, notice, icon = () => {} }) {
+    Object.assign(this, { vault, workspace, notice, icon });
+    this.parsed = new Map();
     this.catalogs = new Map();
     this.documents = new Map();
     this.open = new Set();
+    this.files = [];
+    this.emptyFolderNotes = new Set();
+    this.assetFolders = new Set();
+    this.assetsVisible = false;
     this.stopped = false;
     this.revision = 0;
+  }
+  async parse(file) {
+    const stamp = file.stat && file.stat.mtime + ':' + file.stat.size,
+      known = this.parsed.get(file.path);
+    if (stamp && known?.stamp === stamp) return known.doc;
+    let doc = null;
+    try {
+      const data = JSON.parse(await this.vault.read(file));
+      if (data.type === 'arddhu-image-library') doc = data;
+    } catch {}
+    this.parsed.set(file.path, { stamp, doc });
+    return doc;
   }
   async refresh() {
     const revision = ++this.revision,
       files = this.vault.getFiles(),
       emptyFolderNotes = new Set(),
-      entries = await Promise.all(
-        files
-          .filter((f) => f.extension === 'imagelib')
-          .map(async (f) => {
-            const folder = f.path.replace(/\.imagelib$/, '.notes'),
-              index = folder + '/' + folder.split('/').pop() + '.md',
-              indexFile = this.vault.getAbstractFileByPath(index);
-            if (indexFile)
-              try {
-                if (!(await this.vault.read(indexFile)).trim()) emptyFolderNotes.add(index);
-              } catch {}
-            try {
-              const data = JSON.parse(await this.vault.read(f));
-              return data.type === 'arddhu-image-library' ? [f.path, children(data, this.vault)] : null;
-            } catch {
-              return null;
-            }
-          }),
-      );
+      catalogs = new Map(),
+      owned = new Set(),
+      assets = new Set();
+    for (const file of files.filter((f) => f.extension === 'imagelib')) {
+      const base = file.path.replace(/\.imagelib$/, ''),
+        index = base + '.notes/' + base.split('/').pop() + '.notes.md',
+        indexFile = this.vault.getAbstractFileByPath(index);
+      if (indexFile)
+        try {
+          if (!(await this.vault.read(indexFile)).trim()) emptyFolderNotes.add(index);
+        } catch {}
+      const doc = await this.parse(file);
+      if (!doc) continue;
+      catalogs.set(file.path, children(doc, this.vault));
+      assets.add(base + '.assets');
+      for (const path of ownedFiles(doc)) {
+        owned.add(path);
+        if (folderOf(path).endsWith('.assets')) assets.add(folderOf(path));
+      }
+    }
     if (this.stopped || revision !== this.revision) return;
-    this.files = files;
-    this.emptyFolderNotes = emptyFolderNotes;
-    this.catalogs = new Map(entries.filter(Boolean));
+    for (const path of this.parsed.keys()) if (!files.some((f) => f.path === path)) this.parsed.delete(path);
+    Object.assign(this, { files, emptyFolderNotes, catalogs });
+    // Anything the user added to an image folder keeps that folder visible.
+    this.assetFolders = new Set(
+      [...assets].filter((folder) =>
+        this.onlyContains(folder, (path) => owned.has(path) || UUID_IMAGE.test(path.split('/').pop())),
+      ),
+    );
+    for (const doc of this.documents.keys()) this.render(doc);
+  }
+  onlyContains(folder, accepted) {
+    const contents = this.files.filter((f) => f.path.startsWith(folder + '/'));
+    if (!contents.length || !contents.every((f) => accepted(f.path))) return false;
+    const emptyChild = (entry) =>
+      !!entry?.children?.some((child) => child.children && (!child.children.length || emptyChild(child)));
+    return !emptyChild(this.vault.getAbstractFileByPath(folder));
+  }
+  showAssets(visible) {
+    this.assetsVisible = visible;
     for (const doc of this.documents.keys()) this.render(doc);
   }
   watch(doc) {
@@ -54,11 +99,25 @@ class LibraryTree {
     observer.observe(doc.body, { childList: true, subtree: true });
     this.render(doc);
   }
+  unwatch(doc) {
+    this.documents.get(doc)?.observer.disconnect();
+    this.documents.delete(doc);
+  }
+  decorate(doc) {
+    for (const title of doc.querySelectorAll('.nav-file-title[data-path$=".imagelib"]')) {
+      if (title.querySelector('.ail-file-icon')) continue;
+      const icon = doc.createElement('span');
+      icon.className = 'tree-item-icon ail-file-icon';
+      this.icon(icon);
+      title.prepend(icon);
+    }
+  }
   render(doc) {
     const state = this.documents.get(doc);
     if (!state || this.stopped) return;
     // Obsidian has no public API for explorer children. Scope this adapter to its
     // observed DOM and fall back to ordinary files if a future version changes it.
+    this.decorate(doc);
     const hidden = new Set(),
       live = new Set();
     for (const title of doc.querySelectorAll(
@@ -126,24 +185,16 @@ class LibraryTree {
     }
     for (const group of doc.querySelectorAll('.ail-library-notes'))
       if (!live.has(group.parentElement)) group.remove();
-    const hiddenFolders = new Set();
-    // Hide an otherwise empty note folder only when every file beneath it is
-    // represented in this explorer. Mixed folders remain ordinary vault folders.
+    // Hide a note folder only when every file beneath it is represented in this explorer.
     const folders = new Set();
     for (const path of hidden) {
       const parts = path.split('/');
-      parts.pop();
-      while (parts.length) {
-        folders.add(parts.join('/'));
-        parts.pop();
-      }
+      while (parts.pop() && parts.length) folders.add(parts.join('/'));
     }
-    const files = this.files || [];
-    for (const folder of folders) {
-      const contents = files.filter((f) => f.path.startsWith(folder + '/'));
-      if (contents.length && contents.every((f) => hidden.has(f.path) || this.emptyFolderNotes?.has(f.path)))
+    const hiddenFolders = new Set([...(this.assetsVisible ? [] : this.assetFolders)]);
+    for (const folder of folders)
+      if (this.onlyContains(folder, (path) => hidden.has(path) || this.emptyFolderNotes.has(path)))
         hiddenFolders.add(folder);
-    }
     for (const title of doc.querySelectorAll(
       '.workspace-leaf-content[data-type="file-explorer"] .nav-file-title[data-path],.workspace-leaf-content[data-type="file-explorer"] .nav-folder-title[data-path]',
     )) {
@@ -161,13 +212,13 @@ class LibraryTree {
   }
   stop() {
     this.stopped = true;
-    for (const [doc, { observer }] of this.documents) {
-      observer.disconnect();
-      for (const el of doc.querySelectorAll('.ail-library-notes,.ail-library-toggle')) el.remove();
+    for (const doc of [...this.documents.keys()]) {
+      this.unwatch(doc);
+      for (const el of doc.querySelectorAll('.ail-library-notes,.ail-library-toggle,.ail-file-icon'))
+        el.remove();
       for (const el of doc.querySelectorAll('.ail-library-parent,.ail-grouped-hidden'))
         el.classList.remove('ail-library-parent', 'ail-grouped-hidden');
     }
-    this.documents.clear();
   }
 }
 module.exports = { children, LibraryTree };

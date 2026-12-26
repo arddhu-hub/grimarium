@@ -1,12 +1,14 @@
 // AGPL-3.0-only. Original code by OpenAI Codex under direction of Arddhu; split into modules in 1.4.3.
 // Commented reference details; mixed into LibraryView.
 const { randomUUID } = require('node:crypto');
-const { Modal, normalizePath } = require('obsidian');
+const { Modal } = require('obsidian');
+const C = require('./catalog');
 const Creation = require('./creation');
 const { t, Notice, button } = require('./host');
 
 module.exports = {
   async cropImage(item) {
+    const catalog = this.file;
     const file = this.app.vault.getAbstractFileByPath(item.file);
     if (!file) throw Error(t('Imagem ausente'));
     const bitmap = await createImageBitmap(new Blob([await this.app.vault.readBinary(file)]));
@@ -100,21 +102,25 @@ module.exports = {
         const blob = await new Promise((resolve) => output.toBlob(resolve, 'image/png'));
         if (!blob) throw Error(t('Falha ao criar detalhe'));
         const id = randomUUID(),
-          dir = normalizePath((this.file.parent?.path || '') + '/' + this.file.basename + '.assets');
-        await this.plugin.ensureFolder(dir);
-        const path = dir + '/' + id + '.png';
+          path = (await this.assetFolder(catalog)) + '/' + id + '.png';
         await this.app.vault.createBinary(path, await blob.arrayBuffer());
         const noteFile = this.app.vault.getAbstractFileByPath(target);
         if (!noteFile) throw Error(t('A nota foi movida; o detalhe foi preservado em ') + path);
         const addition =
-          '\n\n## ' + t('Detalhe de referência') + '\n\n![[' + path + ']]\n\n' + comment.value.trim() + '\n';
+          '\n\n## ' +
+          t('Detalhe de referência') +
+          '\n\n' +
+          C.embed(path) +
+          '\n\n' +
+          comment.value.trim() +
+          '\n';
         if (this.app.vault.process) await this.app.vault.process(noteFile, (text) => text + addition);
         else {
           const text = await this.app.vault.read(noteFile);
           await this.app.vault.modify(noteFile, text + addition);
         }
-        await this.plugin.operations.transaction([this.file.path], t('Adicionar detalhe'), (docs) => {
-          const record = docs[this.file.path].items.find((i) => i.id === item.id);
+        await this.plugin.operations.transaction([catalog.path], t('Adicionar detalhe'), (docs) => {
+          const record = docs[catalog.path].items.find((i) => i.id === item.id);
           if (!record) throw Error(t('Imagem removida do catálogo; a nota e o detalhe foram preservados'));
           record.crops ??= [];
           record.crops.push({
@@ -128,7 +134,6 @@ module.exports = {
           });
         });
         modal.close();
-        await this.reloadCatalog();
         new Notice(t('Detalhe comentado adicionado à nota'));
       } finally {
         save.disabled = false;

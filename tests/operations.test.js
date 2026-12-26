@@ -144,3 +144,37 @@ test('invalid version paths are rejected without modifying stored catalog', asyn
   );
   assert.equal(h.files.get('a'), before);
 });
+
+test('an interrupted move leaves the record in both libraries, never in none', async () => {
+  const h = host();
+  const write = h.storage.write;
+  let count = 0;
+  h.storage.write = async (...args) => (++count === 2 ? new Promise(() => {}) : write(...args));
+  h.ops.move('a', 'b', ['a']);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.ok(h.read('a').items.some((i) => i.id === 'a'));
+  assert.ok(h.read('b').items.some((i) => i.id === 'a'));
+});
+test('a change by another program is retried on fresh data instead of failing or being lost', async () => {
+  const h = host();
+  const read = h.storage.read;
+  let reads = 0;
+  h.storage.read = async (path) => {
+    if (++reads === 2) {
+      const doc = h.read('a');
+      doc.items[1].note = 'External';
+      h.files.set('a', JSON.stringify(doc));
+    }
+    return read(path);
+  };
+  await h.ops.patch('a', ['a'], { note: 'Mine' });
+  assert.equal(h.read('a').items[0].note, 'Mine');
+  assert.equal(h.read('a').items[1].note, 'External');
+});
+test('display preferences share the queue and stay out of Undo', async () => {
+  const h = host();
+  await Promise.all([h.ops.display('a', { viewMode: 'list' }), h.ops.tags('a', ['a'], 'x')]);
+  assert.equal(h.read('a').display.viewMode, 'list');
+  assert.deepEqual(h.read('a').items[0].tags, ['x']);
+  assert.equal(h.ops.history.length, 1);
+});

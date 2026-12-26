@@ -4,6 +4,7 @@ const { randomUUID, createHash } = require('node:crypto');
 const { Modal, normalizePath } = require('obsidian');
 const C = require('./catalog');
 const Creation = require('./creation');
+const D = require('./drop');
 const Desktop = require('./desktop');
 const N = require('./notes');
 const { t, Notice, button } = require('./host');
@@ -32,19 +33,11 @@ module.exports = {
   pickVersion(item) {
     const modal = new Modal(this.app);
     modal.contentEl.createEl('h3', { text: t('Adicionar versão preservando o original') });
-    const add = async (bytes, ext) => {
-      if (!['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'].includes(ext.toLowerCase()))
-        throw Error(t('Formato não suportado'));
-      const state = await this.storeVariant(bytes, ext.toLowerCase());
-      await this.plugin.operations.version(
-        this.file.path,
-        item.id,
-        state,
-        t('Versão ') + ((item.versions?.length || 1) + 1),
-        randomUUID(),
-      );
-      await this.reloadCatalog();
-      this.showDetail(false);
+    const add = async (bytes) => {
+      const target = this.file,
+        state = await this.storeVariant(bytes, D.extension(bytes), target);
+      const label = t('Versão ') + ((this.itemById(item.id)?.versions?.length || 1) + 1);
+      await this.plugin.operations.version(target.path, item.id, state, label, randomUUID());
       modal.close();
     };
     button(modal.contentEl, t('Arquivo do computador'), () => {
@@ -54,7 +47,7 @@ module.exports = {
       input.onchange = async () => {
         try {
           const file = input.files[0];
-          if (file) await add(await file.arrayBuffer(), file.name.split('.').pop());
+          if (file) await add(await file.arrayBuffer());
         } catch (e) {
           new Notice(e.message);
         }
@@ -65,15 +58,15 @@ module.exports = {
       new FilePicker(
         this.app,
         this.imageFiles(),
-        async (file) =>
-          add(await this.app.vault.readBinary(file), file.extension || file.path.split('.').pop()),
+        async (file) => add(await this.app.vault.readBinary(file)),
         t('Escolher imagem para nova versão'),
       ).open(),
     );
     modal.open();
   },
 
-  async storeVariant(bytes, ext) {
+  // Stores an original and its thumbnail beside `catalog` and describes them as an image state.
+  async storeVariant(bytes, ext, catalog) {
     const bitmap = await createImageBitmap(new Blob([bytes]));
     const width = bitmap.width,
       height = bitmap.height;
@@ -85,8 +78,7 @@ module.exports = {
     bitmap.close();
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw Error(t('Falha na miniatura da versão'));
-    const dir = normalizePath((this.file.parent?.path || '') + '/' + this.file.basename + '.assets');
-    await this.plugin.ensureFolder(dir);
+    const dir = await this.assetFolder(catalog);
     const id = randomUUID(),
       file = dir + '/' + id + '.' + ext,
       thumbnail = dir + '/' + id + '.thumb.png';
@@ -103,7 +95,14 @@ module.exports = {
     };
   },
 
+  async assetFolder(catalog) {
+    const dir = normalizePath((catalog.parent?.path || '') + '/' + catalog.basename + '.assets');
+    await this.plugin.ensureFolder(dir);
+    return dir;
+  },
+
   async rotateImage(item, direction) {
+    const catalog = this.file;
     const file = this.app.vault.getAbstractFileByPath(item.file);
     if (!file) throw Error(t('Imagem ausente'));
     const bytes = await this.app.vault.readBinary(file);
@@ -118,16 +117,14 @@ module.exports = {
     bitmap.close();
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw Error(t('Falha ao girar imagem'));
-    const state = await this.storeVariant(await blob.arrayBuffer(), 'png');
+    const state = await this.storeVariant(await blob.arrayBuffer(), 'png', catalog);
     await this.plugin.operations.version(
-      this.file.path,
+      catalog.path,
       item.id,
       state,
       direction > 0 ? t('Rotação 90° direita') : t('Rotação 90° esquerda'),
       randomUUID(),
     );
-    await this.reloadCatalog();
-    this.showDetail(false);
   },
 
   async createBoard(items) {
@@ -147,7 +144,6 @@ module.exports = {
       const target = await this.plugin.availablePath(desired);
       await this.plugin.ensureFolder(target.split('/').slice(0, -1).join('/'));
       path = await this.plugin.noteSync.attach(catalogPath, item.id, target);
-      await this.reloadCatalog();
     }
     if (!path) {
       path = await new Promise((resolve) => {
@@ -178,8 +174,6 @@ module.exports = {
         input.focus();
       });
       if (!path) return null;
-      await this.reloadCatalog();
-      this.showDetail(false);
     }
     const file = this.app.vault.getAbstractFileByPath(path);
     if (!file) throw Error(t('Nota anexada ausente: ') + path);
@@ -212,8 +206,6 @@ module.exports = {
       button(section, t('Usar ') + label, async () => {
         await this.plugin.noteSync.resolve(this.file.path, item.id, side);
         modal.close();
-        await this.reloadCatalog();
-        this.showDetail(false);
       });
     }
     modal.open();
@@ -222,7 +214,7 @@ module.exports = {
   async copyImageEmbed(item) {
     const clipboard = this.detail?.ownerDocument?.defaultView?.navigator?.clipboard || navigator.clipboard;
     // Explicit vault-root wikilink remains usable when pasted into any note folder.
-    await clipboard.writeText(`![[${item.file}]]`);
+    await clipboard.writeText(C.embed(item.file));
     new Notice(t('Imagem copiada para inserir: cole na nota.'));
   },
 

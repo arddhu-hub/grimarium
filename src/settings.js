@@ -2,7 +2,7 @@
 const { PluginSettingTab } = require('obsidian');
 const I18N = require('./i18n');
 const NEWS = require('./news');
-const { t, Notice, button } = require('./host');
+const { t, button } = require('./host');
 
 class LibrarySettings extends PluginSettingTab {
   constructor(app, plugin) {
@@ -25,7 +25,7 @@ class LibrarySettings extends PluginSettingTab {
     button(el, t('Novidades desta versão'), () => this.plugin.showNews());
     el.createEl('a', {
       text: t('Guia de uso'),
-      href: this.plugin ? this.plugin.guideUrl() : this.guideUrl(),
+      href: this.plugin.guideUrl(),
     });
     el.createEl('p', {
       text: t(

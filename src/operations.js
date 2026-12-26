@@ -1,5 +1,6 @@
 // AGPL-3.0-only. OpenAI Codex under direction of Arddhu.
 const C = require('./catalog');
+const { remapCatalog, follow } = require('./references');
 const clone = (value) => JSON.parse(JSON.stringify(value));
 function content(text) {
   const doc = C.parseCatalog(text);
@@ -32,6 +33,11 @@ function selectIds(ids, id, items, { toggle = false, range = false, anchor } = {
   } else return new Set([id]);
   return next;
 }
+const RETRIES = 3;
+class Conflict extends Error {}
+
+// The only path that writes catalogs. `storage.write(path, text, expected)` must refuse to
+// write when the stored text is no longer `expected`, by throwing `storage.Conflict`.
 class Operations {
   constructor(storage) {
     this.storage = storage;
@@ -43,46 +49,80 @@ class Operations {
     this.queue = task.catch(() => {});
     return task;
   }
+  async writeAll(paths, before, after, changedMessage) {
+    const written = [];
+    try {
+      for (const path of paths) {
+        if (after[path] === before[path]) continue;
+        if ((await this.storage.read(path)) !== before[path]) throw new Conflict(changedMessage + path);
+        await this.storage.write(path, after[path], before[path]);
+        written.push(path);
+      }
+    } catch (error) {
+      const failures = [];
+      for (const path of [...written].reverse())
+        try {
+          await this.storage.write(path, before[path], after[path]);
+        } catch {
+          failures.push(path);
+        }
+      if (failures.length)
+        throw Error('Falha ao reverter: ' + failures.join(', ') + '. ' + error.message, { cause: error });
+      throw error;
+    }
+    return written;
+  }
+  // `edit` may run again when another program changes the file meanwhile, so it must only touch `docs`.
   async transaction(paths, label, edit, options = {}) {
     return this.enqueue(async () => {
       paths = [...new Set(paths)];
-      const before = {},
-        docs = {};
-      for (const path of paths) {
-        before[path] = await this.storage.read(path);
-        docs[path] = C.parseCatalog(before[path]);
-      }
-      const result = await edit(docs);
-      const after = {};
-      for (const path of paths) {
-        after[path] = JSON.stringify(docs[path], null, 2);
-        C.parseCatalog(after[path]);
-      }
-      const written = [];
-      try {
+      for (let attempt = 1; ; attempt++) {
+        const before = {},
+          docs = {};
         for (const path of paths) {
-          if (after[path] === before[path]) continue;
-          if ((await this.storage.read(path)) !== before[path])
-            throw Error('O catálogo mudou durante a operação: ' + path);
-          await this.storage.write(path, after[path]);
-          written.push(path);
+          before[path] = await this.storage.read(path);
+          docs[path] = C.parseCatalog(before[path]);
         }
-      } catch (error) {
-        const failures = [];
-        for (const path of written.reverse())
-          try {
-            await this.storage.write(path, before[path]);
-          } catch (e) {
-            failures.push(path);
+        const result = await edit(docs);
+        const after = {};
+        for (const path of paths) {
+          after[path] = JSON.stringify(docs[path], null, 2);
+          C.parseCatalog(after[path]);
+        }
+        try {
+          const written = await this.writeAll(paths, before, after, 'O catálogo mudou durante a operação: ');
+          if (written.length && options.history !== false) {
+            this.history.push({ label, before, after });
+            if (this.history.length > 20) this.history.shift();
           }
-        if (failures.length) throw Error('Falha ao reverter: ' + failures.join(', ') + '. ' + error.message);
-        throw error;
+          return { docs, result };
+        } catch (error) {
+          if (!(error instanceof Conflict) || attempt >= RETRIES) throw error;
+        }
       }
-      if (written.length && options.history !== false) {
-        this.history.push({ label, before, after });
-        if (this.history.length > 20) this.history.shift();
-      }
-      return { docs, result };
+    });
+  }
+  async display(path, patch) {
+    return this.transaction([path], 'Exibição', (docs) => Object.assign(docs[path].display, clone(patch)), {
+      history: false,
+    });
+  }
+  // Undo snapshots follow renamed files, otherwise a rename would disable every earlier Undo.
+  remapHistory(moves) {
+    return this.enqueue(() => {
+      const remap = (texts) =>
+        Object.fromEntries(
+          Object.entries(texts).map(([path, text]) => {
+            const doc = JSON.parse(text);
+            remapCatalog(doc, moves);
+            return [follow(path, moves), JSON.stringify(doc, null, 2)];
+          }),
+        );
+      this.history = this.history.map((entry) => ({
+        ...entry,
+        before: remap(entry.before),
+        after: remap(entry.after),
+      }));
     });
   }
   async undo() {
@@ -109,18 +149,13 @@ class Operations {
         }
         restored[path] = JSON.stringify(doc, null, 2);
       }
-      const written = [];
-      try {
-        for (const path of Object.keys(entry.before)) {
-          if ((await this.storage.read(path)) !== current[path])
-            throw Error('O catálogo mudou durante a restauração: ' + path);
-          await this.storage.write(path, restored[path]);
-          written.push(path);
-        }
-      } catch (error) {
-        for (const path of written) await this.storage.write(path, current[path]);
-        throw error;
-      }
+      // Reverse order: moved records return to their source before leaving the destination.
+      await this.writeAll(
+        Object.keys(entry.before).reverse(),
+        current,
+        restored,
+        'O catálogo mudou durante a restauração: ',
+      );
       this.history.pop();
       return entry;
     });
@@ -151,7 +186,8 @@ class Operations {
   }
   async move(source, target, ids) {
     if (source === target) throw Error('Escolha outra biblioteca');
-    return this.transaction([source, target], 'Mover entre bibliotecas', (docs) => {
+    // Destination first: an interruption between both writes duplicates records instead of losing them.
+    return this.transaction([target, source], 'Mover entre bibliotecas', (docs) => {
       const moving = docs[source].items.filter((i) => ids.includes(i.id));
       if (moving.some((i) => docs[target].items.some((t) => t.id === i.id)))
         throw Error('A biblioteca de destino já contém um destes registros');
@@ -188,4 +224,4 @@ class Operations {
     });
   }
 }
-module.exports = { Operations, selectIds, imageState };
+module.exports = { Operations, Conflict, selectIds, imageState };

@@ -7,183 +7,134 @@ const N = require('./notes');
 const I18N = require('./i18n');
 const NEWS = require('./news');
 const ICON_SVG = require('./icon');
+const D = require('./drop');
 const { LibraryTree } = require('./explorer');
+const { ReferenceKeeper, follow } = require('./references');
 const { LibraryView } = require('./library-view');
 const { LibrarySettings } = require('./settings');
 const { ActionsView, InspectorView, PanelHost } = require('./panels');
-const { ICON, TYPE, INSPECTOR, ACTIONS, t, Notice, button } = require('./host');
+const { ICON, TYPE, INSPECTOR, ACTIONS, t, Notice } = require('./host');
 
 class ImageLibraryPlugin extends Plugin {
   async onload() {
     this.preferences = this.loadData ? (await this.loadData()) || {} : {};
     I18N.setLanguage(this.preferences.language);
+    const { vault, workspace } = this.app,
+      notice = (message) => new Notice(message);
     this.operations = new O.Operations({
-      read: async (path) => {
-        const file = this.app.vault.getAbstractFileByPath(path);
-        if (!file) throw Error(t('Catálogo não encontrado: ') + path);
-        return this.app.vault.read(file);
-      },
-      write: (path, text) => this.writeCatalog(path, text),
+      read: (path) => vault.read(this.catalogFile(path)),
+      write: (path, text, expected) => this.writeCatalog(path, text, expected),
+    });
+    this.references = new ReferenceKeeper({
+      vault,
+      operations: this.operations,
+      notice,
+      renamed: (moves) => this.noteSync.moved(moves, follow),
     });
     this.noteSync = new N.NoteSync({
-      vault: this.app.vault,
+      vault,
       operations: this.operations,
       yaml: { parse: parseYaml, stringify: stringifyYaml, t },
-      notice: (message) => new Notice(message),
+      notice,
+      settled: () => this.references.settled(),
       changed: (path, id) => {
-        for (const leaf of this.app.workspace.getLeavesOfType(TYPE)) {
-          const view = leaf.view;
-          if (
-            view.file?.path === path &&
-            view.selectedId === id &&
-            view.detail &&
-            this.inspectorOwner === view
-          )
-            view.showDetail(false).catch((e) => new Notice(e.message));
-        }
+        for (const view of this.libraryViews(path)) if (view.selectedId === id) view.refreshDetail();
       },
     });
-    this.register(() => this.noteSync.stop());
-    this.registerEvent(this.app.vault.on('modify', (file) => this.noteSync.schedule(file.path)));
-    this.registerEvent(
-      this.app.vault.on('rename', (file, old) =>
-        this.noteSync.rename(old, file.path).catch((e) => new Notice(e.message)),
-      ),
-    );
-    this.registerEvent(this.app.vault.on('delete', (file) => this.noteSync.schedule(file.path)));
-    this.registerEvent(
-      this.app.vault.on('create', (file) => {
-        this.noteSync.schedule(file.path);
-        if (file.extension === 'imagelib') this.noteSync.scan().catch((e) => new Notice(e.message));
-      }),
-    );
-    this.app.workspace.onLayoutReady(() =>
-      this.noteSync
-        .scan()
-        .then(() =>
-          Promise.all([...this.noteSync.catalogs.keys()].map((path) => this.noteSync.syncCatalog(path))),
-        )
-        .catch((e) => new Notice(e.message)),
-    );
-    this.newsCommand = this.addCommand({
-      id: 'whats-new',
-      name: t('Novidades desta versão'),
-      callback: () => this.showNews(),
-    });
-    this.addSettingTab(new LibrarySettings(this.app, this));
+    this.libraryTree = new LibraryTree({ vault, workspace, notice, icon: (el) => setIcon(el, ICON) });
+
     addIcon(ICON, ICON_SVG);
     this.registerView(ACTIONS, (leaf) => new ActionsView(leaf));
     this.registerView(INSPECTOR, (leaf) => new InspectorView(leaf));
     this.registerView(TYPE, (leaf) => new LibraryView(leaf, this));
     this.registerExtensions(['imagelib'], TYPE);
+    this.addSettingTab(new LibrarySettings(this.app, this));
+    this.addCommands();
+    this.registerEvent(
+      workspace.on('active-leaf-change', (leaf) => {
+        if (workspace.layoutReady && leaf?.view?.getViewType() === 'markdown')
+          this.restoreOutline(leaf).catch((e) => new Notice(e.message));
+      }),
+    );
+    this.watchedWindows = new WeakSet();
+    this.watchWindow(window);
+    this.registerEvent(workspace.on('window-open', (_, win) => this.watchWindow(win)));
+    this.registerEvent(workspace.on('window-close', (_, win) => this.libraryTree.unwatch(win?.document)));
+    // While loading, Obsidian reports every existing file as created; listen only to real changes.
+    workspace.onLayoutReady(() => this.start().catch((e) => new Notice(e.message)));
+  }
+
+  onunload() {
+    this.stopping = true;
+    clearTimeout(this.treeTimer);
+    this.references?.stop();
+    this.noteSync?.stop();
+    this.libraryTree?.stop();
+    for (const leaf of this.app.workspace.getLeavesOfType(ACTIONS)) this.restorePane(leaf);
+  }
+
+  addCommands() {
+    this.newsCommand = this.addCommand({
+      id: 'whats-new',
+      name: t('Novidades desta versão'),
+      callback: () => this.showNews(),
+    });
     this.createCommand = this.addCommand({
       id: 'create-image-library',
       name: t('Criar biblioteca Grimarium'),
       callback: () => this.createLibrary(),
     });
-    this.ribbonEl = this.addRibbonIcon(ICON, t('Criar biblioteca Grimarium'), () => this.createLibrary());
-    this.registerEvent(
-      this.app.workspace.on('active-leaf-change', (leaf) => {
-        const type = leaf?.view?.getViewType();
-        if (this.app.workspace.layoutReady && type === 'markdown')
-          this.restoreOutline(leaf).catch((e) => new Notice(e.message));
-      }),
-    );
-    const intercept = (e) => {
-      const view = this.app.workspace
-        .getLeavesOfType(TYPE)
-        .map((l) => l.view)
-        .find((v) => v.containerEl?.contains(e.target));
-      if (!view || !view.catalogData) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (e.type === 'drop') view.receive(e.dataTransfer);
-    };
-    this.libraryTree = new LibraryTree({
-      vault: this.app.vault,
-      workspace: this.app.workspace,
-      notice: (message) => new Notice(message),
-    });
-    this.register(() => this.libraryTree.stop());
-    this.app.workspace.onLayoutReady(() => this.libraryTree.refresh());
-    for (const event of ['create', 'modify', 'delete', 'rename'])
-      this.registerEvent(
-        this.app.vault.on(event, () => {
-          clearTimeout(this.treeRefresh);
-          this.treeRefresh = setTimeout(
-            () => this.libraryTree.refresh().catch((e) => new Notice(e.message)),
-            250,
-          );
-        }),
-      );
-    this.register(() => clearTimeout(this.treeRefresh));
-    this.dropInterceptor = intercept;
-    this.watchedWindows = new WeakSet();
-    this.watchWindow(window);
-    this.registerEvent(
-      this.app.workspace.on('window-open', (...args) => {
-        for (const arg of args) {
-          const win = arg?.win || arg?.doc?.defaultView;
-          if (win) this.watchWindow(win);
-        }
-      }),
-    );
-    this.hiddenAssetPaths = new Set();
-    this.addCommand({
+    this.assetsCommand = this.addCommand({
       id: 'toggle-library-assets',
       name: t('Mostrar/ocultar pastas de imagens no explorador'),
-      callback: () => {
-        this.assetsVisible = !this.assetsVisible;
-        this.refreshAssetVisibility();
-      },
+      callback: () => this.libraryTree.showAssets(!this.libraryTree.assetsVisible),
     });
-    this.app.workspace.onLayoutReady(() => {
-      this.refreshAssetVisibility();
-      if (this.loadData && this.saveData)
-        this.loadData()
-          .then(async (data) => {
-            const settings = data || {};
-            if (settings.lastNewsVersion !== NEWS.version) {
-              new Notice(
-                'Grimarium ' +
-                  NEWS.version +
-                  ': ' +
-                  t(NEWS.summary) +
-                  t(' Veja Novidades no menu Biblioteca.'),
-              );
-              await this.saveData({ ...settings, lastNewsVersion: NEWS.version });
-            }
-          })
-          .catch((e) => new Notice(e.message));
-    });
-    for (const event of ['create', 'delete', 'rename'])
-      this.registerEvent(this.app.vault.on(event, () => this.refreshAssetVisibility()));
+    this.ribbonEl = this.addRibbonIcon(ICON, t('Criar biblioteca Grimarium'), () => this.createLibrary());
+  }
+
+  async start() {
+    if (this.stopping) return;
+    const { vault } = this.app;
+    for (const event of ['create', 'modify', 'delete'])
+      this.registerEvent(
+        vault.on(event, (file) => {
+          this.noteSync.schedule(file.path);
+          // Ordinary note edits cannot change the explorer grouping.
+          if (event !== 'modify' || /\.imagelib$|\.notes\.md$/i.test(file.path)) this.scheduleTree();
+        }),
+      );
     this.registerEvent(
-      this.app.vault.on('rename', (file, old) => {
-        for (const leaf of this.app.workspace.getLeavesOfType(TYPE)) {
-          const v = leaf.view;
-          if (!v.catalogData) continue;
-          let changed = false;
-          const fix = (p) =>
-            p === old || p?.startsWith(old + '/') ? ((changed = true), file.path + p.slice(old.length)) : p;
-          for (const i of v.catalogData.items) {
-            i.file = fix(i.file);
-            i.thumbnail = fix(i.thumbnail);
-            for (const version of i.versions || []) {
-              version.file = fix(version.file);
-              version.thumbnail = fix(version.thumbnail);
-            }
-            i.links = i.links.map(fix);
-            if (i.attachedNote) i.attachedNote.path = fix(i.attachedNote.path);
-            for (const crop of i.crops || []) crop.file = fix(crop.file);
-          }
-          if (changed) {
-            v.persist();
-            v.renderGrid();
-          }
-        }
+      vault.on('rename', (file, old) => {
+        this.references.rename(old, file.path);
+        this.scheduleTree();
       }),
     );
+    await Promise.all([this.libraryTree.refresh(), this.restorePanes(), this.announceVersion()]);
+    await this.noteSync.scan();
+    for (const path of [...this.noteSync.catalogs.keys()]) await this.noteSync.syncCatalog(path);
+  }
+
+  scheduleTree() {
+    clearTimeout(this.treeTimer);
+    this.treeTimer = setTimeout(() => this.libraryTree.refresh().catch((e) => new Notice(e.message)), 250);
+  }
+
+  async announceVersion() {
+    if (!this.loadData || !this.saveData) return;
+    const settings = (await this.loadData()) || {};
+    if (settings.lastNewsVersion === NEWS.version) return;
+    new Notice(
+      'Grimarium ' + NEWS.version + ': ' + t(NEWS.summary) + t(' Veja Novidades no menu Biblioteca.'),
+    );
+    await this.saveData({ ...settings, lastNewsVersion: NEWS.version });
+  }
+
+  // Tabs restored in the background are placeholders until shown, not library views.
+  libraryViews(path) {
+    return this.app.workspace
+      .getLeavesOfType(TYPE)
+      .map((leaf) => leaf.view)
+      .filter((view) => view instanceof LibraryView && (path === undefined || view.file?.path === path));
   }
 
   guideUrl() {
@@ -194,13 +145,15 @@ class ImageLibraryPlugin extends Plugin {
     I18N.setLanguage(language);
     if (this.newsCommand) this.newsCommand.name = t('Novidades desta versão');
     if (this.createCommand) this.createCommand.name = t('Criar biblioteca Grimarium');
+    if (this.assetsCommand) this.assetsCommand.name = t('Mostrar/ocultar pastas de imagens no explorador');
     this.ribbonEl?.setAttribute('aria-label', t('Criar biblioteca Grimarium'));
     if (persist && this.saveData) {
       const data = this.loadData ? (await this.loadData()) || {} : {};
       await this.saveData({ ...data, language: I18N.language() });
     }
-    for (const leaf of this.app.workspace.getLeavesOfType(TYPE)) {
-      leaf.view.render();
+    for (const view of this.libraryViews()) {
+      view.detailId = null;
+      view.render();
     }
     if (persist) new Notice(t('Idioma alterado'));
   }
@@ -214,103 +167,64 @@ class ImageLibraryPlugin extends Plugin {
     }
     modal.contentEl.createEl('a', {
       text: t('Guia de uso'),
-      href: this.plugin ? this.plugin.guideUrl() : this.guideUrl(),
+      href: this.guideUrl(),
     });
     modal.contentEl.createEl('br');
     modal.contentEl.createEl('a', { text: t('Histórico completo no GitHub'), href: NEWS.releases });
     modal.open();
   }
 
-  async writeCatalog(path, text) {
+  catalogFile(path) {
     const file = this.app.vault.getAbstractFileByPath(path);
     if (!file) throw Error(t('Catálogo não encontrado: ') + path);
-    const views = this.app.workspace
-      .getLeavesOfType(TYPE)
-      .map((l) => l.view)
-      .filter((v) => v.file?.path === path);
-    const previous = views.map((view) => ({ view, data: view.data, last: view.lastSavedData }));
+    return file;
+  }
+
+  // Storage behind Operations: replaces `expected` atomically and shows the result in every open view.
+  async writeCatalog(path, text, expected) {
+    const file = this.catalogFile(path),
+      { vault } = this.app;
+    const previous = this.libraryViews(path).map((view) => ({
+      view,
+      data: view.data,
+      last: view.lastSavedData,
+    }));
     // Mark our own pending write before Vault emits modify, as TextFileView expects.
-    for (const view of views) {
+    for (const { view } of previous) {
       view.data = text;
       view.lastSavedData = text;
     }
     try {
-      await this.app.vault.modify(file, text);
+      await vault.process(file, (current) => {
+        if (current !== expected) throw new O.Conflict('O catálogo mudou durante a operação: ' + path);
+        return text;
+      });
     } catch (error) {
-      for (const state of previous) {
-        state.view.data = state.data;
-        state.view.lastSavedData = state.last;
+      for (const { view, data, last } of previous) {
+        view.data = data;
+        view.lastSavedData = last;
       }
       throw error;
     }
-    this.syncCatalog(path, text);
-  }
-
-  syncCatalog(path, text) {
-    this.noteSync?.index(path, C.parseCatalog(text));
-    this.noteSync?.schedule(path);
-    for (const leaf of this.app.workspace.getLeavesOfType(TYPE)) {
-      const view = leaf.view;
-      if (view.file?.path === path) {
-        view.catalogData = C.parseCatalog(text);
-        view.data = text;
-        view.lastSavedData = text;
-        if (view.root) view.renderGrid();
-      }
-    }
+    this.noteSync.written(path, C.parseCatalog(text), text);
+    for (const view of this.libraryViews(path)) view.applyCatalog(text);
   }
 
   watchWindow(win) {
-    if (!win || !this.watchedWindows || this.watchedWindows.has(win)) return;
+    if (!win?.document?.body || this.watchedWindows.has(win)) return;
     this.watchedWindows.add(win);
-    this.registerDomEvent(win, 'dragover', this.dropInterceptor, true);
-    this.registerDomEvent(win, 'drop', this.dropInterceptor, true);
-    const doc = win.document;
-    if (!doc?.body) return;
-    this.libraryTree?.watch(doc);
-    this.explorerDocuments ??= new Set();
-    this.explorerDocuments.add(doc);
-    this.register(() => {
-      this.explorerDocuments.delete(doc);
-      for (const el of doc.querySelectorAll('.ail-hidden-assets')) el.classList.remove('ail-hidden-assets');
-    });
-    const decorate = () => {
-      this.applyAssetVisibility(doc);
-      for (const title of doc.querySelectorAll('.nav-file-title[data-path$=".imagelib"]')) {
-        if (title.querySelector('.ail-file-icon')) continue;
-        const icon = doc.createElement('span');
-        icon.className = 'tree-item-icon ail-file-icon';
-        setIcon(icon, ICON);
-        title.prepend(icon);
-      }
-    };
-    decorate();
-    const observer = new win.MutationObserver(decorate);
-    observer.observe(doc.body, { childList: true, subtree: true });
-    this.register(() => observer.disconnect());
+    for (const type of ['dragover', 'drop'])
+      this.registerDomEvent(win, type, (e) => this.interceptDrop(e), true);
+    this.libraryTree.watch(win.document);
   }
 
-  refreshAssetVisibility() {
-    const paths = new Set();
-    for (const file of this.app.vault.getFiles()) {
-      if (file.extension === 'imagelib') paths.add(file.path.replace(/\.imagelib$/, '.assets'));
-      const parts = file.path.split('/');
-      const index = parts.findIndex((p) => p.endsWith('.assets'));
-      if (index >= 0 && /^[0-9a-f-]{36}(?:\.thumb)?\.(png|jpe?g|gif|webp|bmp)$/i.test(parts.at(-1)))
-        paths.add(parts.slice(0, index + 1).join('/'));
-    }
-    this.hiddenAssetPaths = this.assetsVisible ? new Set() : paths;
-    for (const doc of this.explorerDocuments || []) this.applyAssetVisibility(doc);
-  }
-
-  applyAssetVisibility(doc) {
-    for (const title of doc.querySelectorAll(
-      '.workspace-leaf-content[data-type="file-explorer"] .nav-folder-title[data-path]',
-    ))
-      title.parentElement?.classList.toggle(
-        'ail-hidden-assets',
-        !!this.hiddenAssetPaths?.has(title.getAttribute('data-path')),
-      );
+  // Obsidian handles drops on ancestors of the view first; claim those aimed at a library.
+  interceptDrop(e) {
+    const view = this.libraryViews().find((v) => v.containerEl?.contains(e.target));
+    if (!view?.catalogData) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.type === 'drop' && !D.isCard(e.dataTransfer)) view.receive(e.dataTransfer);
   }
 
   async ensureFolder(path) {
@@ -322,11 +236,13 @@ class ImageLibraryPlugin extends Plugin {
     }
   }
 
+  // Compared without case: Windows and macOS treat Farol.md and farol.md as the same file.
   async availablePath(name) {
-    let p = name,
-      n = 1;
-    while (this.app.vault.getAbstractFileByPath(p)) p = name.replace(/(\.[^.]+)$/, ' ' + n++ + '$1');
-    return p;
+    const taken = new Set(this.app.vault.getFiles().map((f) => f.path.toLowerCase()));
+    let path = name;
+    for (let n = 1; taken.has(path.toLowerCase()) || this.app.vault.getAbstractFileByPath(path); n++)
+      path = name.replace(/(\.[^.]+)$/, ' ' + n + '$1');
+    return path;
   }
 
   async createLibrary() {

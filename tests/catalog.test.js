@@ -48,3 +48,8 @@ test('slider bounds and tag deduplication', () => {
   assert.equal(C.parseCatalog(JSON.stringify(d)).display.thumbnailSize, 360);
   assert.deepEqual(C.tags('foo, bar,foo, '), ['foo', 'bar']);
 });
+
+test('embeds work for library names that wikilinks cannot express', () => {
+  assert.equal(C.embed('A/b.png'), '![[A/b.png]]');
+  assert.equal(C.embed('NPCs #1.assets/b.png'), '![](NPCs%20%231.assets/b.png)');
+});

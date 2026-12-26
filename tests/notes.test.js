@@ -244,15 +244,74 @@ test('free text outside annotation and YAML stays byte-for-byte intact on annota
   const changed = N.write(text, { note: 'Novo\nparágrafo', tags: item.tags }, yaml);
   assert.equal(changed.slice(changed.indexOf(N.END)), before);
 });
-test('renaming a note updates attached paths even for closed indexed catalogs', async () => {
+test('simultaneous tag changes on both sides combine instead of conflicting', async () => {
+  const h = host();
+  await h.attach();
+  await h.ops.tags('Library.imagelib', ['image-id'], 'from-catalog');
+  h.files.set(
+    'Notes/Farol.md',
+    N.write(h.files.get('Notes/Farol.md'), { note: 'Farol de pedra', tags: ['from-note'] }, yaml),
+  );
+  await h.sync.syncCatalog('Library.imagelib');
+  assert.deepEqual(h.read().tags, ['from-catalog', 'from-note']);
+  assert.equal(h.read().attachedNote.conflict, undefined);
+});
+test('catalog edits made while a note is being written never become conflicts', async () => {
+  for (const at of ['read', 'process']) {
+    const h = host();
+    await h.attach();
+    const original = h.vault[at];
+    let raced = false;
+    h.vault[at] = async (file, ...args) => {
+      const result = await original(file, ...args);
+      if (!raced && file.path.endsWith('.md')) {
+        raced = true;
+        await h.ops.patch('Library.imagelib', ['image-id'], { note: 'Second', tags: ['lugar', 'b'] });
+      }
+      return result;
+    };
+    await h.ops.patch('Library.imagelib', ['image-id'], { note: 'First', tags: ['lugar', 'a'] });
+    await h.sync.syncCatalog('Library.imagelib');
+    await h.sync.syncCatalog('Library.imagelib');
+    assert.equal(h.read().attachedNote.conflict, undefined, at);
+    assert.equal(h.read().note, 'Second');
+    assert.deepEqual(N.parse(h.files.get('Notes/Farol.md'), yaml).state, {
+      note: 'Second',
+      tags: h.read().tags,
+    });
+    assert.ok(!h.notices.length, h.notices.join());
+  }
+});
+test('annotations that would change the note structure are refused on both paths', async () => {
+  for (const note of ['Intro\n\n## Ideas\nImportant', 'See\n```\nabc', '<!-- grimarium:annotation:end -->']) {
+    const h = host();
+    await h.attach();
+    const before = h.files.get('Notes/Farol.md');
+    await h.ops.patch('Library.imagelib', ['image-id'], { note });
+    await h.sync.syncCatalog('Library.imagelib');
+    assert.equal(h.read().note, note);
+    assert.equal(h.files.get('Notes/Farol.md'), before);
+    assert.ok(h.sync.failure('Library.imagelib', 'image-id'));
+    const fresh = host();
+    await fresh.ops.patch('Library.imagelib', ['image-id'], { note });
+    await assert.rejects(fresh.attach());
+    assert.equal(fresh.files.has('Notes/Farol.md'), false);
+  }
+});
+test('an open code block in the note does not pull later sections into the catalog', async () => {
   const h = host();
   await h.attach();
   const text = h.files.get('Notes/Farol.md');
-  h.files.delete('Notes/Farol.md');
-  h.files.set('Notes/Renamed.md', text);
-  await h.sync.rename('Notes/Farol.md', 'Notes/Renamed.md');
-  assert.equal(h.read().attachedNote.path, 'Notes/Renamed.md');
-  await h.ops.patch('Library.imagelib', ['image-id'], { note: 'After rename' });
+  h.files.set('Notes/Farol.md', text.replace('Farol de pedra', '```\ntyping') + 'Free chapter\n');
   await h.sync.syncCatalog('Library.imagelib');
-  assert.equal(N.parse(h.files.get('Notes/Renamed.md'), yaml).state.note, 'After rename');
+  assert.equal(h.read().note, 'Farol de pedra');
+  assert.equal(h.notices.length, 0, 'no popup while typing');
+  h.files.set('Notes/Farol.md', text.replace('Farol de pedra', '```\ntyping\n```') + 'Free chapter\n');
+  await h.sync.syncCatalog('Library.imagelib');
+  assert.equal(h.read().note, '```\ntyping\n```');
+  assert.equal(h.sync.failure('Library.imagelib', 'image-id'), undefined);
+});
+test('Windows device names are not used as note names', () => {
+  assert.equal(N.noteName('CON.png'), '_CON');
+  assert.equal(N.noteName('Concord.png'), 'Concord');
 });

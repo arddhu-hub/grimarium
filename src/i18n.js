@@ -280,6 +280,26 @@ Documentação	Documentation
 Guia em português e inglês, demonstração pública fictícia, histórico e notas de versão detalhadas.	English and Portuguese guides, a public fictional demo, changelog and detailed release notes.`;
 const en = Object.fromEntries(pairs.split('\n').map((line) => line.split('\t')));
 Object.assign(en, {
+  'Segurança dos dados e correções': 'Data safety and fixes',
+  'Catálogos ilegíveis e pastas renomeadas não perdem mais dados; imagens arrastadas usam o original.':
+    'Unreadable catalogs and renamed folders no longer lose data; dragged images use the original.',
+  'Catálogos e pastas': 'Catalogs and folders',
+  'Fechar um catálogo ilegível não altera o arquivo. Renomear ou mover pastas atualiza imagens, versões, detalhes e notas, com a biblioteca aberta ou fechada.':
+    'Closing an unreadable catalog leaves the file untouched. Renaming or moving folders updates images, versions, details and notes, whether the library is open or closed.',
+  'Arraste e importação': 'Dragging and importing',
+  'Arrastar uma imagem insere o arquivo original. Importações vão sempre para a biblioteca que as recebeu.':
+    'Dragging an image inserts the original file. Imports always go to the library that received them.',
+  'Painel e sincronização': 'Inspector and synchronization',
+  'O painel não perde mais o que está sendo digitado. Tags dos dois lados se combinam, e falhas de sincronização aparecem na imagem.':
+    'The inspector no longer loses what is being typed. Tags from both sides combine, and synchronization problems are shown on the image.',
+  Exibição: 'Display',
+  'Atualizar caminhos': 'Update paths',
+  'Sem sincronizar: ': 'Not synchronized: ',
+  ' fora do filtro': ' outside the filter',
+  'A anotação tem um título ## ou um bloco de código aberto. Use ### ou feche o bloco para sincronizar com a nota.':
+    'The annotation has a ## heading or an unclosed code block. Use ### or close the block to synchronize it with the note.',
+  'O conteúdo não é uma imagem PNG, JPEG, WebP, GIF ou BMP':
+    'The content is not a PNG, JPEG, WebP, GIF or BMP image',
   'Seleção convencional e por retângulo': 'Conventional and rectangle selection',
   'Clique simples seleciona uma imagem; Ctrl, Shift ou retângulo selecionam várias.':
     'Plain click selects one image; Ctrl, Shift or a rectangle select multiple.',
