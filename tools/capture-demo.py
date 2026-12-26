@@ -1,9 +1,10 @@
 """Linux-only captures of the fictional host; never opens or reads a real vault."""
 from pathlib import Path
-import http.server,threading,subprocess,sys,json,functools
+import hashlib,http.server,threading,subprocess,sys,os,json,functools
 ROOT=Path(__file__).resolve().parents[1]
 if sys.platform!='linux':raise SystemExit('Run this capture script on Linux (for example WSL Ubuntu).')
-chrome=Path.home()/'.cache/ms-playwright/chromium-1217/chrome-linux64/chrome'
+# Set CHROMIUM to any Linux Chromium; the default is a local Playwright download.
+chrome=Path(os.environ.get('CHROMIUM') or Path.home()/'.cache/ms-playwright/chromium-1217/chrome-linux64/chrome')
 if not chrome.exists():raise SystemExit('Set up a Linux Chromium browser before capturing.')
 class Quiet(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
@@ -25,10 +26,10 @@ with tempfile.TemporaryDirectory(prefix='grimarium-demo-') as profile:
   pages=json.load(urllib.request.urlopen('http://127.0.0.1:'+port+'/json/list'))
   client=CDP(next(p['webSocketDebuggerUrl'] for p in pages if p['type']=='page'))
   client.call('Emulation.setDeviceMetricsOverride',{'width':1440,'height':1000,'deviceScaleFactor':1,'mobile':False})
-  for scene in (sys.argv[1:] or ['gallery','note','crop','canvas','list','crop-save','detail-drag']):
+  for scene in (sys.argv[1:] or ['gallery','note','crop','canvas','list','crop-save','detail-drag','detail-missing','folder-index','batch-tags','zoom-copy','batch-native','marquee']):
    target=out/(scene+'.png');client.call('Page.navigate',{'url':'http://127.0.0.1:'+str(server.server_port)+'/?scene='+scene})
    deadline=time.monotonic()+45
-   while not client.evaluate('window.demoReady===true || document.documentElement.dataset.tests===\"failed\"'):
+   while not client.evaluate('window.demoReady===true || document.documentElement?.dataset.tests===\"failed\"'):
     if time.monotonic()>deadline:raise RuntimeError('Demo readiness timeout: '+scene)
     time.sleep(.1)
    if scene=='batch-native':
@@ -114,7 +115,10 @@ with tempfile.TemporaryDirectory(prefix='grimarium-demo-') as profile:
  finally:
   browser.terminate();browser.wait(timeout=10);server.shutdown()
 report=ROOT/'docs/demo/capture-results.json'
-previous=json.loads(report.read_text()).get('results',[]) if report.exists() else []
-by_scene={r['scene']:r for r in previous+results}
-report.write_text(json.dumps({'platform':'Linux','browser':'Chromium headless','fixture':'fictional in-memory vault only','results':list(by_scene.values())},indent=2)+'\n',encoding='utf-8')
+# Results only accumulate for the same plugin build, so an old pass never vouches for new code.
+build={'version':json.loads((ROOT/'manifest.json').read_text(encoding='utf-8'))['version'],'pluginSha256':hashlib.sha256((ROOT/'docs/demo/plugin.js').read_bytes()).hexdigest()}
+previous=json.loads(report.read_text(encoding='utf-8')) if report.exists() else {}
+kept=previous.get('results',[]) if previous.get('build')==build else []
+by_scene={r['scene']:r for r in kept+results}
+report.write_text(json.dumps({'build':build,'platform':'Linux','browser':'Chromium headless','fixture':'fictional in-memory vault only','results':list(by_scene.values())},indent=2)+'\n',encoding='utf-8')
 if not all(r['passed'] for r in results):raise SystemExit(1)

@@ -43,9 +43,15 @@ A sincronização observa alterações salvas pelo Obsidian e também funciona c
 
 ### Conflitos e recuperação
 
-Se os dois lados mudarem em campos diferentes, o plugin combina as alterações. Se o mesmo campo tiver duas mudanças incompatíveis, preserva os dois lados e mostra **Resolver conflito** no painel da imagem. Confira anotação e tags e escolha **Biblioteca** ou **Nota Markdown**. A escolha afeta esses dois campos, nunca o restante da nota. Se houver outra edição durante a escolha, o plugin pede que você abra a resolução novamente.
+Mudanças em campos diferentes são combinadas. As tags sempre se combinam: valem as adições e remoções dos dois lados. Se a anotação mudar nos dois lados, o plugin preserva ambos os textos e mostra **Resolver conflito** no painel da imagem. Escolha **Biblioteca** ou **Nota Markdown**; o restante da nota não é alterado. Se houver outra edição durante a escolha, o plugin pede que você abra a resolução novamente.
 
-YAML inválido, título de Anotação removido, identificador diferente ou nota ausente interrompem a sincronização com aviso. Corrija ou restaure a nota e edite/salve novamente; a sincronização em segundo plano não recria arquivos. Ao salvar uma marcação, uma nota ausente é recriada a partir da anotação e das tags disponíveis no catálogo; textos livres do arquivo ausente não podem ser reconstruídos. Renomeações feitas pelo Obsidian atualizam os caminhos das notas anexadas, inclusive em catálogos indexados que estejam fechados. Mantenha uma única aba editável por catálogo.
+Dentro da Anotação, use títulos `###` ou menores e feche os blocos de código. Um título `##` começaria outra seção da nota, então o plugin mantém o texto onde foi escrito e avisa no painel.
+
+YAML inválido, título de Anotação removido, identificador diferente ou nota ausente interrompem a sincronização daquela nota. O painel mostra **Sem sincronizar** com o motivo até que o problema seja resolvido. Ao salvar uma marcação, uma nota ausente é recriada a partir da anotação e das tags disponíveis no catálogo; textos livres do arquivo ausente não podem ser reconstruídos.
+
+### Renomear e mover
+
+Renomeie ou mova bibliotecas, imagens, notas e pastas **dentro do Obsidian**: os caminhos são atualizados em todas as bibliotecas, abertas ou fechadas. Arquivos movidos por outros programas precisam ser localizados em **Verificar integridade**. Evite editar a mesma biblioteca em dois computadores ao mesmo tempo.
 
 ## Guardar um detalhe com comentário
 
@@ -60,7 +66,7 @@ O plugin salva um PNG separado e acrescenta a imagem e o comentário ao final da
 
 ## Fazer uma prancha no Canvas
 
-Clique simples seleciona uma imagem; use Ctrl/Cmd, Shift ou retângulo a partir da área vazia para selecionar várias. Ctrl/clique (Cmd no macOS) também alterna a seleção, e Shift/clique seleciona um intervalo. Clique em **Prancha** na barra da seleção. O plugin cria um Canvas com até três referências por fileira, cada uma com imagem, cartão de comentário/tags/origem e um nó da nota anexada quando houver.
+Selecione as imagens (veja [Selecionar e aplicar tags em lote](#selecionar-e-aplicar-tags-em-lote)) e clique em **Prancha** na barra da seleção. O plugin cria um Canvas com até três referências por fileira, cada uma com imagem, cartão de comentário/tags/origem e um nó da nota anexada quando houver.
 
 ![Prancha fictícia com referências e notas](images/canvas.png)
 
@@ -68,8 +74,9 @@ Clique simples seleciona uma imagem; use Ctrl/Cmd, Shift ou retângulo a partir 
 
 ## Zoom, seleção e organização
 
-- Clique no preview lateral ou dê duplo clique num cartão para abrir o zoom. Scroll amplia/reduz; arraste move; duplo clique ajusta. Setas e botões navegam na ordem visível; Esc fecha.
+- Clique no preview lateral ou dê duplo clique num cartão para abrir o zoom. Scroll amplia/reduz; arraste move; duplo clique ajusta. Setas e botões navegam na ordem visível; Esc fecha. **Criar/Abrir nota**, **Marcar detalhe** e, no botão direito, **Copiar imagem** agem sobre a imagem exibida.
 - O botão direito reúne ações da imagem e da seleção. É possível adicionar/remover tags, mover registros, exportar e enviar à lixeira em lote.
+- Arraste um cartão para uma nota ou Canvas para inserir a imagem original.
 - **Inserir** copia um embed de imagem. **Copiar imagem** copia o conteúdo visual. **Copiar origem** prioriza a página/pin; usa a URL do arquivo como alternativa. **Mostrar pasta** seleciona o arquivo no explorador do sistema.
 - **Nova versão** aceita arquivos do computador ou vault. Girar cria uma versão PNG, mantendo o original. O painel permite voltar a versões anteriores. Embeds existentes continuam apontando ao arquivo que foi inserido; trocar a versão ativa não os reescreve.
 - Mover entre bibliotecas transfere registros com metadados e mantém os caminhos físicos dos arquivos, preservando notas e Canvas que os usam.
@@ -101,10 +108,8 @@ As notas anexadas aparecem como filhas expansíveis da biblioteca no explorador.
 ## Selecionar e aplicar tags em lote
 
 1. Clique em uma imagem para selecionar apenas ela.
-2. Use Ctrl/Cmd para adicionar ou remover, Shift para intervalos ou arraste a partir da área vazia para selecionar por retângulo. Os indicadores funcionam em Mosaico, Grade e Lista. Ctrl/clique e Shift/clique continuam disponíveis.
+2. Use Ctrl/Cmd para adicionar ou remover, Shift para intervalos ou arraste a partir da área vazia para selecionar por retângulo. O retângulo acompanha a rolagem; Esc cancela.
 3. Digite uma tag no campo da barra de seleção. Tags existentes aparecem nas sugestões; separe várias tags por vírgula.
 4. Pressione **Aplicar tags** ou Enter. As tags são acrescentadas a todas as selecionadas, mantendo as anteriores e sincronizando as notas Markdown anexadas.
 
 **Selecionar resultados** considera somente o filtro de busca atual. **Limpar seleção** remove as marcações. O duplo clique abre o zoom e mantém a imagem aberta selecionada. Um único **Desfazer** reverte as tags do lote. Aplicar tags não cria uma nota Markdown para imagens que ainda não tenham nota.
-
-No zoom, use **Criar/Abrir nota** e **Marcar detalhe**. O botão direito oferece **Copiar imagem**, copiando a imagem exibida mesmo depois de avançar para outra referência. O duplo clique continua abrindo o zoom.

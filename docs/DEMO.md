@@ -8,7 +8,7 @@ The fictional vault is held in memory and contains six original procedural illus
 
 ## Reproduce
 
-From the repository, with Node 20+ and Python/Pillow available:
+From the repository, with Node 22+ and Python/Pillow available:
 
 ```sh
 npm ci --ignore-scripts
@@ -17,13 +17,13 @@ python tools/generate-demo.py
 node tools/build-demo.js
 ```
 
-The generated illustration files are committed. `assets/detail.png` is a static, fictional detail for the note illustration; the independent crop-save test actually creates a new crop via the plugin. Captures need Linux Chromium; by default `tools/capture-demo.py` uses the local Playwright Chromium 1217 path. Adjust the `chrome` path for another local Chromium installation, then run:
+The generated illustration files are committed. `assets/detail.png` is a static, fictional detail for the note illustration; the independent crop-save test actually creates a new crop via the plugin. Captures need Linux Chromium; set `CHROMIUM` to its path, or use a local Playwright download. Then run:
 
 ```sh
 python3 tools/capture-demo.py
 ```
 
-The script uses a standard-library-only CDP client to set a 1440×1000 viewport and save PNGs into `docs/images`. `capture-results.json` records Linux/browser/test outcomes. It checks both directions of note sync, List label visibility, a real pointer-selected crop saved into the fictional note, actual crop pixel dimensions and preservation of the original reference. Node tests cover YAML parsing, conflicts, undo, Canvas IDs/edges/layout and persistence separately.
+The script uses a standard-library-only CDP client to set a 1440×1000 viewport and save PNGs into `docs/images`. Without arguments it runs all 13 scenes. `capture-results.json` records the outcomes with the version and hash of the tested build. It checks both directions of note sync, List label visibility, a real pointer-selected crop saved into the fictional note, actual crop pixel dimensions and preservation of the original reference. Node tests cover YAML parsing, conflicts, undo, Canvas IDs/edges/layout and persistence separately.
 
 To explore the demonstration locally, serve `docs/demo` using a local HTTP server and open `/?scene=gallery`, `note`, `crop`, `canvas` or `list`. It is a documentation fixture, not a general Obsidian replacement. Test-host controls operate only on in-memory files.
 

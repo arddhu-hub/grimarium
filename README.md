@@ -10,6 +10,10 @@ Keep images as real vault files. Organize references in a visual catalog, develo
 
 *Fictional Linux browser demonstration of the compiled plugin in a test shell, not a screenshot of installed Obsidian. All illustrations, notes and names were created for this demo; no personal vault data was used. [Screenshot provenance and reproduction](docs/DEMO.md).*
 
+## New in 1.4.3
+
+A safety release: unreadable catalogs are never overwritten, renamed folders keep their images, dragged images insert the original instead of the thumbnail, and the inspector no longer loses typing. [Full notes](docs/releases/1.4.3.md).
+
 ## New in 1.4
 
 Click selects one image; Ctrl/Cmd-click adds or removes, and Shift-click selects a range. Drag from empty space to select by rectangle. Type a tag in the selection bar and press **Apply tags** or Enter. Existing tags stay in place, attached notes synchronize, and a single Undo reverses the operation. Existing tags appear as suggestions; commas allow several tags at once.
@@ -67,7 +71,7 @@ Details: [data format](FORMAT.md), [guide](docs/GUIDE.md) and [validation](VALID
 
 ## Build, tests and documentation demo
 
-Node 20+ and Python are used by the tests. `yaml` is a development-only dependency; the distributed plugin uses Obsidian's own parser and has no npm runtime dependency.
+Node 22+ and Python are used by the tests. `yaml` and `happy-dom` are development-only dependencies; the distributed plugin uses Obsidian's own parser and has no npm runtime dependency.
 
 ```sh
 npm ci --ignore-scripts
@@ -75,7 +79,7 @@ npm run build
 npm test
 ```
 
-Build output is in `dist/`. Tests cover persistence, sync conflicts, note rename, original preservation, crops, Canvas validity, export, sidebar lifecycle, imports and encoding. [Demo instructions](docs/DEMO.md) reproduce the separate Linux browser captures using fictional files. Neither the simulated host nor the demo replaces installed-Obsidian/native OS testing.
+Build output is in `dist/`. Tests cover persistence, sync conflicts, note rename, original preservation, crops, Canvas validity, export, sidebar lifecycle, imports and encoding. [Demo instructions](docs/DEMO.md) reproduce the separate Linux browser captures using fictional files. [tests/obsidian](tests/obsidian/README.md) runs the plugin inside an installed Obsidian for Linux. Windows and macOS still need manual testing.
 
 ## Permissions and network
 
@@ -83,7 +87,7 @@ The plugin enumerates vault paths to locate catalogs, images and notes. File rea
 
 ## Credits and license
 
-Project and maintenance: **Arddhu**. All original coding and adaptations: **OpenAI Codex under direction of Arddhu**.
+Project and maintenance: **Arddhu**. Original coding and adaptations: **OpenAI Codex** and, from 1.4.3, also **Claude (Anthropic)**, under direction of Arddhu.
 
 Based in part on, and paying tribute to, [Grimorio](https://github.com/Dohkku/grimorio), originally by **Frederick Andrade Pérez (Dohkku)**. Original authorship and dependency notices are retained. **GNU AGPL version 3 only**, without warranty. Not an official Grimorio or Obsidian product.
 

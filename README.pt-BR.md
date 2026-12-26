@@ -10,6 +10,10 @@ Guarde imagens como arquivos reais do vault, organize um catálogo visual, desen
 
 *Demonstração fictícia capturada em navegador no Linux, com o código compilado do plugin em uma interface de testes. Não é uma captura do Obsidian instalado. Ilustrações e textos foram criados para a demonstração; nenhum dado de vault pessoal foi usado. [Como os prints foram feitos](docs/DEMO.md).*
 
+## Novo na 1.4.3
+
+Versão de segurança: catálogos ilegíveis nunca são sobrescritos, pastas renomeadas mantêm as imagens, arrastar uma imagem insere o original em vez da miniatura, e o painel não perde mais o que está sendo digitado. [Notas completas](docs/releases/1.4.3.pt-BR.md).
+
 ## Novidades da 1.4
 
 Clique simples seleciona uma imagem; Ctrl/clique adiciona ou remove e Shift/clique seleciona um intervalo. Arraste a partir da área vazia para selecionar por retângulo. Digite uma tag na barra da seleção e pressione **Aplicar tags** ou Enter. As tags anteriores são mantidas, as notas anexadas são sincronizadas e um único Desfazer reverte a operação. Tags existentes aparecem nas sugestões; vírgulas permitem aplicar várias tags de uma vez.
@@ -61,9 +65,9 @@ O plugin usa as APIs do vault para ler/gravar e não importa `fs` no arquivo dis
 
 ## Desenvolvimento e créditos
 
-Build e testes: `npm ci --ignore-scripts`, `npm run build`, `npm test`. Não há dependência npm de runtime; `yaml` é apenas de desenvolvimento para testes. As capturas Linux fictícias são reproduzíveis pelos scripts em `tools/` e não substituem testes no Obsidian instalado.
+Build e testes: `npm ci --ignore-scripts`, `npm run build`, `npm test`. Não há dependência npm de runtime; `yaml` e `happy-dom` são apenas de desenvolvimento, para testes. A suíte em `tests/obsidian` executa o plugin em um Obsidian instalado no Linux. As capturas Linux fictícias são reproduzíveis pelos scripts em `tools/` e não substituem testes no Obsidian instalado.
 
-Projeto e manutenção: **Arddhu**. Toda codificação própria e adaptações pelo **OpenAI Codex sob direção de Arddhu**. Baseado em partes do [Grimorio](https://github.com/Dohkku/grimorio), de **Frederick Andrade Pérez (Dohkku)**, que inspira e é homenageado pelo projeto.
+Projeto e manutenção: **Arddhu**. Codificação própria e adaptações pelo **OpenAI Codex** e, a partir da 1.4.3, também pelo **Claude (Anthropic)**, sob direção de Arddhu. Baseado em partes do [Grimorio](https://github.com/Dohkku/grimorio), de **Frederick Andrade Pérez (Dohkku)**, que inspira e é homenageado pelo projeto.
 
 **AGPL-3.0-only**, sem garantia. Autoria original e avisos de dependências foram preservados. Não é um produto oficial do Grimorio ou do Obsidian. [Licença](LICENSE.md) · [Procedência](ATTRIBUTION.md) · [Ícone](ICON-LICENSE.txt).
 

@@ -1,4 +1,8 @@
 {
+  "build": {
+    "version": "1.4.3",
+    "pluginSha256": "dfa881d363bfe48492220022406073ca30110974d18d144948ae7fc415fd450d"
+  },
   "platform": "Linux",
   "browser": "Chromium headless",
   "fixture": "fictional in-memory vault only",
@@ -6,67 +10,67 @@
     {
       "scene": "gallery",
       "passed": true,
-      "bytes": 182368
+      "bytes": 184923
     },
     {
       "scene": "note",
       "passed": true,
-      "bytes": 116859
+      "bytes": 124105
     },
     {
       "scene": "crop",
       "passed": true,
-      "bytes": 107682
+      "bytes": 110415
     },
     {
       "scene": "canvas",
       "passed": true,
-      "bytes": 137362
+      "bytes": 139844
     },
     {
       "scene": "list",
       "passed": true,
-      "bytes": 151105
+      "bytes": 155103
     },
     {
       "scene": "crop-save",
       "passed": true,
-      "bytes": 190844
+      "bytes": 193685
     },
     {
       "scene": "detail-drag",
       "passed": true,
-      "bytes": 191321
+      "bytes": 194178
     },
     {
       "scene": "detail-missing",
       "passed": true,
-      "bytes": 193295
+      "bytes": 196297
     },
     {
       "scene": "folder-index",
       "passed": true,
-      "bytes": 192715
+      "bytes": 195498
     },
     {
       "scene": "batch-tags",
       "passed": true,
-      "bytes": 194779
+      "bytes": 197560
     },
     {
       "scene": "zoom-copy",
       "passed": true,
-      "bytes": 71143
+      "bytes": 71650
     },
     {
       "scene": "batch-native",
       "passed": true,
-      "bytes": 193287
+      "bytes": 195095
     },
     {
       "scene": "marquee",
       "passed": true,
-      "bytes": 154236
+      "bytes": 158207
     }
   ]
 }
