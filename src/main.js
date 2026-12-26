@@ -50,7 +50,7 @@ class InputModal extends Modal{
  onOpen(){this.contentEl.createEl('h3',{text:this.title});const input=this.contentEl.createEl('input',{type:'text'});let check;if(this.metadata){const label=this.contentEl.createEl('label',{text:t('Incluir JSON com metadados')});check=label.createEl('input',{type:'checkbox'});check.checked=true;input.hidden=true;}const submit=async()=>{const value=this.metadata?check.checked:input.value.trim();if(!this.metadata&&!value)return;await this.done(value);this.close();};button(this.contentEl,t('Confirmar'),submit);input.onkeydown=e=>{if(e.key==='Enter')submit().catch(err=>new Notice(err.message));};input.focus();}
 }
 class LibraryView extends TextFileView{
- constructor(leaf,plugin){super(leaf);this.plugin=plugin;this.query='';this.importQueue=Promise.resolve();this.selectedIds=new Set();this.showTrash=false;}
+ constructor(leaf,plugin){super(leaf);this.plugin=plugin;this.query='';this.importQueue=Promise.resolve();this.selectedIds=new Set();this.showTrash=false;this.selectMode=false;this.batchTagDraft='';}
  getIcon(){return ICON;}
  getViewType(){return TYPE;} getDisplayText(){return this.file?.basename||t('Biblioteca de imagens');}
  getViewData(){return JSON.stringify(this.catalogData,null,2);}
@@ -81,6 +81,8 @@ class LibraryView extends TextFileView{
   const bar=this.root.createDiv('ail-toolbar');
   const search=bar.createEl('input',{type:'search',placeholder:t('Buscar nome, anotações, tags, origem ou vínculos')});search.value=this.query;search.oninput=()=>{this.query=search.value;this.renderGrid();};
   button(bar,t('Importar imagens'),()=>{const f=document.createElement('input');f.type='file';f.multiple=true;f.accept='image/png,image/jpeg,image/webp,image/gif,image/bmp';f.onchange=()=>this.receive({files:f.files,getData:()=>''});f.click();});
+   this.root.setAttribute('data-select-mode',String(this.selectMode));
+   const selectionMode=button(bar,this.selectMode?t('Concluir seleção'):t('Selecionar'),()=>{this.selectMode=!this.selectMode;this.root.setAttribute('data-select-mode',String(this.selectMode));selectionMode.textContent=this.selectMode?t('Concluir seleção'):t('Selecionar');selectionMode.setAttribute('aria-pressed',String(this.selectMode));this.paintSelectionBar();});selectionMode.setAttribute('aria-label',t('Selecionar várias imagens'));selectionMode.setAttribute('aria-pressed',String(this.selectMode));
   const modes=bar.createDiv('ail-view-modes');
   for(const [mode,label,icon]of [['mosaic',t('Mosaico proporcional'),'panels-top-left'],['grid',t('Grade'),'layout-grid'],['list',t('Lista'),'list']]){
    const b=button(modes,'',async()=>{this.catalogData.display.viewMode=mode;await this.persist();this.renderGrid();for(const control of modes.children)control.setAttribute('aria-pressed',String(control===b));});
@@ -120,6 +122,7 @@ class LibraryView extends TextFileView{
   const items=this.visibleItems();this.paintSelectionBar();
   for(const item of items){
    const card=this.grid.createEl('button',{cls:'ail-card'});card.setAttribute('data-item-id',item.id);const img=card.createEl('img',{attr:{src:this.resource(item.thumbnail||item.file),loading:'lazy',alt:item.name}});
+    card.setAttribute('aria-pressed',String(this.selectedIds.has(item.id)));card.createSpan({cls:'ail-card-check',text:this.selectedIds.has(item.id)?'✓':'',attr:{'aria-hidden':'true'}});
    img.onerror=()=>{img.removeAttribute('src');img.alt=t('Arquivo indisponível: ')+item.file;};
    if(mode==='list'){
     for(const [key]of columns){let text='';switch(key){case 'type':text=item.file.split('.').pop().toUpperCase();break;case 'dimensions':text=`${item.width} × ${item.height}`;break;case 'size':text=Math.round(item.size/1024)+' kB';break;case 'stars':text='★'.repeat(item.stars||0);break;case 'importedAt':text=new Date(item.importedAt).toLocaleDateString(I18N.locale());break;case 'tags':text=item.tags.join(', ');break;case 'source':text=item.source?.pageUrl||item.source?.imageUrl||'';break;default:text=item[key]||'';}card.createSpan({cls:'ail-list-cell ail-list-'+key,text,attr:{title:text}});}
@@ -132,7 +135,7 @@ class LibraryView extends TextFileView{
    if(mode==='mosaic')this.mosaicCards.push({item,card,img});
    if(this.selectedIds.has(item.id))card.addClass('is-selected');
    card.onclick=e=>this.selectItem(item,e,card);
-   card.ondblclick=e=>{e.preventDefault();this.zoomImage(item);};
+    card.ondblclick=e=>{e.preventDefault();if(!this.selectMode)this.zoomImage(item);};
    card.oncontextmenu=e=>{e.preventDefault();if(!this.selectedIds.has(item.id))this.selectItem(item,{},card);this.contextMenu(e,item);};card.draggable=true;card.ondragstart=e=>e.dataTransfer.setData('text/plain',`![[${item.file}]]`);
   }
   this.layoutMosaic();this.grid.scrollTop=scroll;
@@ -180,25 +183,31 @@ class LibraryView extends TextFileView{
  visibleItems(){return C.sortItems(C.filterItems(this.catalogData.items.filter(i=>!!i.trashed===this.showTrash),this.query),this.catalogData.display.sort);}
  selectedItems(){return this.catalogData.items.filter(i=>this.selectedIds.has(i.id));}
  selectItem(item,event={},card){
-  this.selectedIds=O.selectIds(this.selectedIds,item.id,this.visibleItems(),{toggle:event.ctrlKey||event.metaKey,range:event.shiftKey,anchor:this.selectionAnchor});
+   this.selectedIds=O.selectIds(this.selectedIds,item.id,this.visibleItems(),{toggle:!!(event.ctrlKey||event.metaKey||this.selectMode||event.target?.closest?.('.ail-card-check')),range:event.shiftKey,anchor:this.selectionAnchor});
   if(!event.shiftKey)this.selectionAnchor=item.id;
   this.selectedId=this.selectedIds.has(item.id)?item.id:[...this.selectedIds].at(-1)||null;
   // Keep cards alive between clicks so native double-click detection works.
-  for(const el of this.grid.children)el.toggleClass?.('is-selected',this.selectedIds.has(el.dataset?.itemId));
+   for(const el of this.grid.children){const selected=this.selectedIds.has(el.dataset?.itemId);el.toggleClass?.('is-selected',selected);if(el.dataset?.itemId){el.setAttribute('aria-pressed',String(selected));const check=el.querySelector?.('.ail-card-check');if(check)check.textContent=selected?'✓':'';}}
   if(card)card.toggleClass?.('is-selected',this.selectedIds.has(item.id));
   this.paintSelectionBar();if(this.selectedId)this.showDetail();else this.clearSelection();
  }
  paintSelectionBar(){
   if(!this.selectionBar)return;this.selectionBar.empty();const count=this.selectedItems().length;
-  this.selectionBar.hidden=!count;
-  if(!count)return;this.selectionBar.createSpan({text:count+t(' selecionada(s)')});
-  button(this.selectionBar,t('Selecionar todas'),()=>{this.selectedIds=new Set(this.visibleItems().map(i=>i.id));this.renderGrid();});
-  button(this.selectionBar,'Tags',()=>this.batchTags());button(this.selectionBar,t('Mover'),()=>this.moveSelection());
+   this.selectionBar.hidden=!count&&!this.selectMode;
+   if(!count&&!this.selectMode)return;this.selectionBar.createSpan({text:count?count+t(' selecionada(s)'):t('Clique nas imagens para selecionar várias.')});
+   button(this.selectionBar,this.query.trim()?t('Selecionar resultados'):t('Selecionar todas'),()=>{this.selectedIds=new Set(this.visibleItems().map(i=>i.id));this.renderGrid();});
+   if(!count)return;button(this.selectionBar,t('Limpar seleção'),()=>this.clearSelection());
+   const form=this.selectionBar.createEl('form',{cls:'ail-batch-tags'});const input=form.createEl('input',{type:'text',attr:{placeholder:t('Tag para as selecionadas…'),'aria-label':t('Adicionar tags às imagens selecionadas')}});input.value=this.batchTagDraft;
+   const id='ail-batch-tags-'+randomUUID(),suggestions=form.createEl('datalist',{attr:{id}});for(const tag of [...new Set(this.catalogData.items.flatMap(i=>i.tags))].sort((a,b)=>a.localeCompare(b,I18N.locale())))suggestions.createEl('option',{value:tag});input.setAttribute('list',id);
+   const apply=form.createEl('button',{type:'submit',text:t('Aplicar tags')});apply.disabled=!C.tags(input.value).length;input.oninput=()=>{this.batchTagDraft=input.value;apply.disabled=!C.tags(input.value).length;};
+   form.onsubmit=async event=>{event.preventDefault();if(apply.disabled)return;apply.disabled=true;try{if(await this.applyBatchTags(input.value))new Notice(t('Tags aplicadas às imagens selecionadas.'));}catch(error){new Notice(error.message);}finally{apply.disabled=!C.tags(input.value).length;}};
+   button(this.selectionBar,t('Mover'),()=>this.moveSelection());
   button(this.selectionBar,t('Prancha'),()=>this.createBoard(this.selectedItems()));button(this.selectionBar,t('Exportar'),()=>this.exportSelection());button(this.selectionBar,this.showTrash?t('Restaurar'):t('Lixeira'),()=>this.trashSelection());
  }
  async reloadCatalog(){const text=await this.app.vault.read(this.file);this.catalogData=C.parseCatalog(text);this.data=text;this.lastSavedData=text;this.renderGrid();}
  async undo(){const entry=await this.plugin.operations.undo();await this.reloadCatalog();this.clearSelection();new Notice(t('Desfeito: ')+t(entry.label));}
- batchTags(remove=false){const ids=[...this.selectedIds];new InputModal(this.app,remove?t('Remover tags (separadas por vírgula)'):t('Adicionar tags (separadas por vírgula)'),async text=>{await this.plugin.operations.tags(this.file.path,ids,text,remove);await this.reloadCatalog();if(this.selectedId)this.showDetail(false);}).open();}
+  async applyBatchTags(text,remove=false,ids=[...this.selectedIds]){if(!ids.length||!C.tags(text).length)return false;await this.plugin.operations.tags(this.file.path,ids,text,remove);this.batchTagDraft='';await this.reloadCatalog();await this.plugin.noteSync?.syncCatalog(this.file.path);if(this.selectedId)await this.showDetail(false);return true;}
+  batchTags(remove=false){const ids=[...this.selectedIds];new InputModal(this.app,remove?t('Remover tags (separadas por vírgula)'):t('Adicionar tags (separadas por vírgula)'),text=>this.applyBatchTags(text,remove,ids)).open();}
  async trashSelection(){const ids=[...this.selectedIds];if(!ids.length)return;await this.plugin.operations.trash(this.file.path,ids,this.showTrash);await this.reloadCatalog();this.clearSelection();new Notice(this.showTrash?t('Imagens restauradas'):t('Imagens na lixeira. Os arquivos foram preservados.'));}
  moveSelection(){const ids=[...this.selectedIds],source=this.file.path;const files=this.app.vault.getFiles().filter(f=>f.extension==='imagelib'&&f.path!==source);if(!files.length){new Notice(t('Crie outra biblioteca antes de mover imagens.'));return;}new FilePicker(this.app,files,async target=>{await this.plugin.operations.move(source,target.path,ids);await this.reloadCatalog();this.clearSelection();new Notice(t('Registros movidos; caminhos e vínculos preservados.'));},t('Mover para biblioteca')).open();}
  exportSelection(){
@@ -373,6 +382,7 @@ class LibraryView extends TextFileView{
   viewport.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;x+=e.clientX-drag.x;y+=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;paint();};
   const endDrag=()=>{drag=null;paint();};viewport.onpointerup=endDrag;viewport.onpointercancel=endDrag;viewport.onlostpointercapture=endDrag;
   viewport.ondblclick=()=>{scale=1;x=0;y=0;paint();};paint();
+  viewport.oncontextmenu=event=>{event.preventDefault();event.stopPropagation();const target=this.catalogData.items.find(i=>i.id===item.id)||item;const menu=new Menu();menu.addItem(entry=>entry.setTitle(t('Copiar imagem')).setIcon('copy').onClick(()=>Promise.resolve().then(()=>this.copyNativeImage(target)).catch(error=>new Notice(error.message))));menu.showAtMouseEvent(event);};
   modal.contentEl.createDiv({cls:'ail-zoom-help',text:t('Role para ampliar/reduzir · Arraste para mover · Duplo clique para ajustar')});
   const tools=modal.contentEl.createDiv('ail-zoom-tools');noteButton=button(tools,noteLabel(),()=>{modal.close();return this.imageNote(item,true,true);});button(tools,t('Marcar detalhe'),()=>{modal.close();return this.cropImage(item);});
   const navigation=modal.contentEl.createDiv('ail-zoom-navigation');button(navigation,t('← Anterior'),()=>navigate(-1));button(navigation,t('Próxima →'),()=>navigate(1));modal.scope.register([], 'ArrowLeft',()=>{navigate(-1);return false;});modal.scope.register([], 'ArrowRight',()=>{navigate(1);return false;});modal.open();

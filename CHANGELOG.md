@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 — 2026-12-26
+
+- Add modifier-free selection mode and visual check indicators across all three views.
+- Add inline bulk tags with existing-tag suggestions, merge semantics, note sync and one-step Undo.
+- Add right-click Copy image to zoom, targeting the currently displayed reference.
+- Update guides and release links, add feedback templates and a dated public reception check.
+
+
 ## 1.3.5 — 2026-11-28
 
 - Remove duplicate padding without changing effective explorer button spacing.

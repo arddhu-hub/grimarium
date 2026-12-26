@@ -2,13 +2,21 @@
 
 **Visual references for RPGs, books and fictional worlds, inside Obsidian.**
 
-[Português](README.pt-BR.md) · [User guide](docs/GUIDE.md) · [Latest release](https://github.com/arddhu-hub/grimarium/releases/latest) · [What's new in 1.3.0](docs/releases/1.3.0.md)
+[Português](README.pt-BR.md) · [User guide](docs/GUIDE.md) · [Latest release](https://github.com/arddhu-hub/grimarium/releases/latest) · [What's new](CHANGELOG.md)
 
-Keep images as real vault files. Organize references in a visual catalog, develop selected images into Markdown notes, annotate details with commented details and assemble native Canvas creation boards. No note is created for every image; image notes are optional. No external application, AI subscription or paid service is required.
+Keep images as real vault files. Organize references in a visual catalog, develop selected images into Markdown notes, add comments to selected image details and assemble native Canvas creation boards. No note is created for every image; image notes are optional. No external application, AI subscription or paid service is required.
 
 ![Grimarium fictional reference library](docs/images/gallery.png)
 
 *Fictional Linux browser demonstration of the compiled plugin in a test shell, not a screenshot of installed Obsidian. All illustrations, notes and names were created for this demo; no personal vault data was used. [Screenshot provenance and reproduction](docs/DEMO.md).*
+
+## New in 1.4
+
+Click **Select**, then click images to build a selection without holding Ctrl. Type a tag in the selection bar and press **Apply tags** or Enter. Existing tags stay in place, attached notes synchronize, and a single Undo reverses the operation. Existing tags appear as suggestions; commas allow several tags at once.
+
+![Bulk tagging in a fictional demo](docs/images/batch-tags.png)
+
+In zoom, right-click and choose **Copy image** to copy the displayed image pixels. The menu follows the current image when you navigate.
 
 ## From reference to creation
 
@@ -34,7 +42,7 @@ Select a detail with **Mark detail**, explain why it matters and append it to th
 
 ![Fictional native Canvas board preview](docs/images/canvas.png)
 
-See the [English guide](docs/GUIDE.md), [complete Portuguese guide](docs/GUIDE.pt-BR.md) and [1.3.0 release notes](docs/releases/1.3.0.md) for instructions and limits.
+See the [English guide](docs/GUIDE.md), [complete Portuguese guide](docs/GUIDE.pt-BR.md) and [release history](CHANGELOG.md) for instructions and limits.
 
 ## Install and start
 
@@ -82,3 +90,7 @@ Based in part on, and paying tribute to, [Grimorio](https://github.com/Dohkku/gr
 See [ATTRIBUTION.md](ATTRIBUTION.md), [LICENSE.md](LICENSE.md) and [ICON-LICENSE.txt](ICON-LICENSE.txt). Release bundles embed the full notices; corresponding source is available in the repository and release tag.
 
 Attached image notes appear as expandable children of their library in the File Explorer. Markdown files remain real and retain their links. Use **Mark detail** to select a commented area while preserving the original.
+
+## Bugs and suggestions
+
+[Report a problem](https://github.com/arddhu-hub/grimarium/issues/new?template=bug_report.md) or [suggest an improvement](https://github.com/arddhu-hub/grimarium/issues/new?template=feature_request.md). English and Portuguese reports are welcome. See the [dated public reception check](docs/RECEPTION-2026-12-26.md) for the sources reviewed; directory entries are distinguished from user feedback.

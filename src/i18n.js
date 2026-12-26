@@ -280,6 +280,25 @@ Documentação	Documentation
 Guia em português e inglês, demonstração pública fictícia, histórico e notas de versão detalhadas.	English and Portuguese guides, a public fictional demo, changelog and detailed release notes.`;
 const en=Object.fromEntries(pairs.split('\n').map(line=>line.split('\t')));
 Object.assign(en,{
+ "Seleção, tags e cópia":"Selection, tags and copying",
+ "Selecione sem Ctrl, aplique tags em lote e copie imagens pelo botão direito no zoom.":"Select without Ctrl, apply bulk tags and copy images from the zoom context menu.",
+ "Tags em lote":"Bulk tags",
+ "Use Selecionar, clique nas imagens, digite uma tag e pressione Aplicar tags. As tags anteriores são mantidas e um único Desfazer reverte o lote.":"Use Select, click images, type a tag and press Apply tags. Existing tags are retained and one Undo reverses the batch.",
+ "Copiar no zoom":"Copy from zoom",
+ "Clique com o botão direito na imagem do zoom e use Copiar imagem. O destino acompanha a imagem exibida após navegar.":"Right-click the zoom image and choose Copy image. The action follows the displayed reference after navigation.",
+ "Guias e sugestões":"Guides and feedback",
+ "Guias atualizados, links de versão atuais e modelos para relatar problemas ou sugerir melhorias.":"Updated guides, current release links and templates for reporting problems or suggesting improvements.",
+
+ 'Selecionar':'Select',
+ 'Concluir seleção':'Done selecting',
+ 'Selecionar várias imagens':'Select multiple images',
+ 'Clique nas imagens para selecionar várias.':'Click images to select multiple references.',
+ 'Selecionar resultados':'Select results',
+ 'Limpar seleção':'Clear selection',
+ 'Tag para as selecionadas…':'Tag for selected images…',
+ 'Adicionar tags às imagens selecionadas':'Add tags to selected images',
+ 'Aplicar tags':'Apply tags',
+ 'Tags aplicadas às imagens selecionadas.':'Tags applied to selected images.',
  'Recortar':'Crop',
  'Nenhuma ação para desfazer nesta sessão':'There is no action to undo in this session',
  'O catálogo mudou desde a ação. Desfazer foi bloqueado para preservar essas alterações.':'The catalog changed after this action. Undo was blocked to preserve those changes.',

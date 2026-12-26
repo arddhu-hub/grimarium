@@ -1,5 +1,10 @@
-# Grimarium 1.3.5
+# Grimarium 1.4.0 — Select, tag and copy
 
-Remove a duplicate padding declaration from image-note explorer buttons. The effective padding remains unchanged, preserving their appearance. A stylesheet-wide duplicate-property regression check joins the existing selector/reset checks. This was the only duplicate declaration found in the stylesheet.
+- **Easier multi-selection:** click Select, then click images without holding Ctrl. Check indicators show the selection in Mosaic, Grid and List; Ctrl/Cmd-click and Shift-click still work. Clear selection and filtered Select results are available.
+- **Tags in one place:** type in the selection bar and use Apply tags or Enter. Existing tags are suggested, commas support several tags, and current tags are preserved. Attached Markdown notes synchronize; one Undo reverses the batch.
+- **Copy from zoom:** right-click the displayed image and choose Copy image. Navigation updates the target; the existing native image-copy action supplies full image pixels, not an embed string.
+- **Documentation and feedback:** current release links, corrected automatic note-creation instructions, English/Portuguese guides, and bug/suggestion templates. A dated reception check records public sources without treating directory entries as verified user reviews.
 
-60 Node tests pass. Confirmation in the external Obsidian review requires its next scan.
+Catalog schema and existing file paths are unchanged. English remains the default interface with Portuguese translation. No telemetry or automatic issue submission was added.
+
+Validation: 62 Node tests plus isolated Linux browser scenarios for selection in all three modes, tag preservation/deduplication, note synchronization, filtered selection, single-step Undo and zoom context-menu routing. The fictional browser host does not validate the native operating-system clipboard or replace installed-Obsidian appearance testing.

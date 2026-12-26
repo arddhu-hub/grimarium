@@ -53,3 +53,7 @@ Recovered attachments retain their previous path, synchronization baseline and c
 ## Explorer and zoom in 1.3.3
 
 An empty same-named folder note inside a catalog notes directory is treated as a folder-note companion when deciding whether that physical folder is redundant in the explorer. Nothing is deleted. Any written folder note or unrelated file prevents hiding its containing folder. Zoom tools act on the currently displayed image and close the zoom before opening a note or marking a detail.
+
+## Selection and bulk tags in 1.4
+
+Selection mode and the tag draft are view-local transient state. No new catalog fields or note files are created for them. Applying tags merges into the selected records in one existing Operations transaction and synchronizes attached notes through the same three-way merge service. Existing tags and unselected records are preserved; an existing note conflict is not silently resolved. The current search limits Select results. Zoom copying uses the same explicit native image-copy path as the inspector and snapshots the right-clicked image target.

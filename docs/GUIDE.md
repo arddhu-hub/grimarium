@@ -16,7 +16,7 @@ Enable Grimarium (Obsidian desktop 1.15.1+), run **Create Grimarium library**, t
 
 ## Optional image notes
 
-**Create note** asks for a vault-relative `.md` path, proposes `Notas de imagens/Name.md` and adds a numeric suffix if necessary. It creates a note with an image embed, YAML tags, an Annotation section, free Development text and source information when present. The action then becomes **Open note**. **Connect** remains an ordinary link to an existing note; those notes are not automatically converted to synchronized image notes.
+**Create note** asks for a vault-relative `.md` path, proposes `<catalog>.notes/Name.md` and adds a numeric suffix if necessary. It creates a note with an image embed, YAML tags, an Annotation section, free Development text and source information when present. The action then becomes **Open note**. **Connect** remains an ordinary link to an existing note; those notes are not automatically converted to synchronized image notes.
 
 ![Fictional image note with free writing and detail](images/note.png)
 
@@ -26,13 +26,13 @@ Synchronization uses saved file changes, including when the catalog is closed. C
 
 ## Marked reference details
 
-Choose **Mark detail**, drag a rectangle, enter a comment and select **Add to note**. If needed, Grimarium offers to create the image note first. It writes a separate PNG and appends an embed and comment to that note; it does not replace the original or add a gallery record. Coordinates/source are stored for provenance. Edit the comment freely in Markdown; the historical comment in the catalog crop record is not reverse-synchronized. Animated inputs yield static crops.
+Choose **Mark detail**, drag a rectangle, enter a comment and select **Add to note**. If no live attachment exists, Grimarium creates and links the image note automatically, retaining the selected detail and comment. A missing old attachment is replaced with a fresh note using the annotation and tags still stored in the catalog; free Markdown from a missing file cannot be reconstructed. It writes a separate PNG and appends an embed and comment to that note; it does not replace the original or add a gallery record. Coordinates/source are stored for provenance. Edit the comment freely in Markdown; the historical comment in the catalog crop record is not reverse-synchronized. Animated inputs yield static crops.
 
 ![Fictional crop selection](images/crop.png)
 
 ## Native Canvas boards
 
-Ctrl/Cmd-click or Shift-click to select images, then **Board**. The generated native `.canvas` uses up to three references per row: image, text card with annotation/tags/source and a file node for the attached note, if any. **Create Canvas** does the same for one image.
+Use **Select** and click the images, or use Ctrl/Cmd-click and Shift-click, then **Board**. The generated native `.canvas` uses up to three references per row: image, text card with annotation/tags/source and a file node for the attached note, if any. **Create Canvas** does the same for one image.
 
 ![Fictional Canvas board](images/canvas.png)
 
@@ -40,7 +40,7 @@ Edit/rearrange the Canvas freely. Text cards are snapshots at creation time, not
 
 ## Existing workflows
 
-- Click the inspector preview or double-click a card to zoom; wheel zooms, drag pans, arrows/previous/next navigate the visible order, Escape closes.
+- Click the inspector preview or double-click a card outside selection mode to zoom; wheel zooms, drag pans, arrows/previous/next navigate the visible order, Escape closes. Create/Open note and Mark detail are available in zoom. Right-click the zoomed image and choose **Copy image** to copy its pixels, including after navigating.
 - Right-click offers image and selection actions. Batch tags/removal, record transfer, export and trash are supported.
 - Insert copies a native image embed; Copy Image copies visual content; Copy Source prefers the page/pin URL; Reveal opens the system explorer at the image.
 - Versions and rotations retain originals. Existing embeds keep the particular image path originally inserted.
@@ -55,3 +55,12 @@ Export selected active images as ZIP or into a fresh vault subfolder, optionally
 Back up catalogs, notes and image folders together, preserving vault-relative paths. Uninstalling does not delete them. No paid/AI service is required. URL imports make explicit user-requested network requests; public sources can block downloads or omit origin data. Clipboard/reveal actions are explicit. The distributed plugin does not import Node's filesystem module. See [FORMAT.md](../FORMAT.md) for detailed persistence, limits and recovery behavior.
 
 Attached image notes appear as expandable children of their library in the File Explorer. Markdown files remain real and retain their links. Use **Mark detail** to select a commented area while preserving the original.
+
+## Select images and apply tags together
+
+1. Click **Select** in the toolbar.
+2. Click each image you want; click again to remove it. Check indicators show the selection in Mosaic, Grid and List. Ctrl/Cmd-click and Shift-click still work.
+3. Type a tag in the selection bar. Existing tags are suggested; commas separate multiple tags.
+4. Press **Apply tags** or Enter. Tags are added to all selected references without replacing their existing tags, and any attached Markdown notes synchronize.
+
+**Select results** selects only the current search results. **Clear selection** removes the selection. **Done selecting** returns ordinary click behavior. One **Undo** reverses the batch tag operation. A tag does not create a Markdown note for an image that has no attached note.

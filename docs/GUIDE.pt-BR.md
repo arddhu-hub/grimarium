@@ -1,6 +1,6 @@
 # Guia do Grimarium
 
-[English](GUIDE.md) · [Início](../README.pt-BR.md) · [Formato dos dados](../FORMAT.md) · [Novidades da 1.3.0](releases/1.3.0.pt-BR.md)
+[English](GUIDE.md) · [Início](../README.pt-BR.md) · [Formato dos dados](../FORMAT.md) · [Histórico de versões](../CHANGELOG.md)
 
 Grimarium é uma biblioteca visual local para desenvolver personagens, lugares, objetos e mundos. Imagens são arquivos reais do vault; a biblioteca é um documento `.imagelib`. Notas Markdown são opcionais, criadas quando você precisa desenvolver uma referência.
 
@@ -21,7 +21,7 @@ Mosaico preserva as proporções e encaixa as fileiras. Grade usa cartões unifo
 
 ## Criar uma nota da imagem
 
-No painel de ações, clique em **Criar nota**. Confira o caminho proposto (`Notas de imagens/Nome.md`) e confirme. Se o nome já existir, o plugin usa um sufixo numérico; não substitui a nota existente. A nota abre em outra aba e o botão passa a ser **Abrir nota**.
+No painel de ações, clique em **Criar nota**. Confira o caminho proposto (`<catálogo>.notes/Nome.md`) e confirme. Se o nome da imagem for um hash, a sugestão usa Referência de imagem e até duas tags. Se o nome já existir, o plugin usa um sufixo numérico; não substitui a nota existente. A nota abre em outra aba e o botão passa a ser **Abrir nota**.
 
 Ela contém a imagem, tags nas propriedades YAML, uma seção **Anotação**, espaço para **Desenvolvimento** e a origem quando conhecida. O botão **Conectar** continua servindo para relacionar outras notas existentes; essas conexões não passam a ser notas sincronizadas automaticamente.
 
@@ -45,14 +45,14 @@ A sincronização observa alterações salvas pelo Obsidian e também funciona c
 
 Se os dois lados mudarem em campos diferentes, o plugin combina as alterações. Se o mesmo campo tiver duas mudanças incompatíveis, preserva os dois lados e mostra **Resolver conflito** no painel da imagem. Confira anotação e tags e escolha **Biblioteca** ou **Nota Markdown**. A escolha afeta esses dois campos, nunca o restante da nota. Se houver outra edição durante a escolha, o plugin pede que você abra a resolução novamente.
 
-YAML inválido, título de Anotação removido, identificador diferente ou nota ausente interrompem a sincronização com aviso. Corrija ou restaure a nota e edite/salve novamente; o plugin não recria automaticamente uma nota desaparecida. Renomeações feitas pelo Obsidian atualizam os caminhos das notas anexadas, inclusive em catálogos indexados que estejam fechados. Mantenha uma única aba editável por catálogo.
+YAML inválido, título de Anotação removido, identificador diferente ou nota ausente interrompem a sincronização com aviso. Corrija ou restaure a nota e edite/salve novamente; a sincronização em segundo plano não recria arquivos. Ao salvar uma marcação, uma nota ausente é recriada a partir da anotação e das tags disponíveis no catálogo; textos livres do arquivo ausente não podem ser reconstruídos. Renomeações feitas pelo Obsidian atualizam os caminhos das notas anexadas, inclusive em catálogos indexados que estejam fechados. Mantenha uma única aba editável por catálogo.
 
 ## Guardar um detalhe com comentário
 
 1. Selecione a imagem e clique em **Marcar detalhe**.
 2. Arraste um retângulo sobre o detalhe.
 3. Escreva o motivo de guardar esse trecho.
-4. Clique em **Adicionar à nota**. Se a imagem ainda não tiver nota, o plugin oferece criá-la.
+4. Clique em **Adicionar à nota**. Se a imagem ainda não tiver nota, o plugin cria e vincula a nota automaticamente, sem perder a seleção nem o comentário.
 
 ![Seleção de um recorte com comentário em ambiente fictício](images/crop.png)
 
@@ -60,7 +60,7 @@ O plugin salva um PNG separado e acrescenta a imagem e o comentário ao final da
 
 ## Fazer uma prancha no Canvas
 
-Use Ctrl/clique (Cmd no macOS) para alternar a seleção e Shift/clique para selecionar um intervalo. Clique em **Prancha** na barra da seleção. O plugin cria um Canvas com até três referências por fileira, cada uma com imagem, cartão de comentário/tags/origem e um nó da nota anexada quando houver.
+Use **Selecionar** e clique nas imagens desejadas. Ctrl/clique (Cmd no macOS) também alterna a seleção, e Shift/clique seleciona um intervalo. Clique em **Prancha** na barra da seleção. O plugin cria um Canvas com até três referências por fileira, cada uma com imagem, cartão de comentário/tags/origem e um nó da nota anexada quando houver.
 
 ![Prancha fictícia com referências e notas](images/canvas.png)
 
@@ -97,3 +97,14 @@ O plugin não envia catálogos a serviços de IA e não exige conta ou serviço 
 Faça backup de **catálogos, notas e pastas de imagens juntos**, preservando caminhos relativos à raiz do vault. Desinstalar não apaga esses arquivos. Mover um catálogo não move seus assets automaticamente; não remova uma pasta antiga enquanto houver referências a ela. As pastas auxiliares ficam ocultas no explorador com o plugin ativo e podem ser exibidas pelo comando do Grimarium.
 
 As notas anexadas aparecem como filhas expansíveis da biblioteca no explorador. Os arquivos Markdown continuam reais e mantêm seus vínculos. Use **Marcar detalhe** para selecionar uma área com comentário, preservando o original.
+
+## Selecionar e aplicar tags em lote
+
+1. Clique em **Selecionar** na barra superior.
+2. Clique nas imagens desejadas; outro clique retira a imagem da seleção. Os indicadores funcionam em Mosaico, Grade e Lista. Ctrl/clique e Shift/clique continuam disponíveis.
+3. Digite uma tag no campo da barra de seleção. Tags existentes aparecem nas sugestões; separe várias tags por vírgula.
+4. Pressione **Aplicar tags** ou Enter. As tags são acrescentadas a todas as selecionadas, mantendo as anteriores e sincronizando as notas Markdown anexadas.
+
+**Selecionar resultados** considera somente o filtro de busca atual. **Limpar seleção** remove as marcações; **Concluir seleção** devolve o comportamento normal dos cliques. Um único **Desfazer** reverte as tags do lote. Aplicar tags não cria uma nota Markdown para imagens que ainda não tenham nota.
+
+No zoom, use **Criar/Abrir nota** e **Marcar detalhe**. O botão direito oferece **Copiar imagem**, copiando a imagem exibida mesmo depois de avançar para outra referência. Fora do modo de seleção, o duplo clique continua abrindo o zoom.

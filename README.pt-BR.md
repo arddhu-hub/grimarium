@@ -2,13 +2,21 @@
 
 **Referências visuais para RPGs, livros e mundos, dentro do Obsidian.**
 
-[English](README.md) · [Guia de uso](docs/GUIDE.pt-BR.md) · [Última versão](https://github.com/arddhu-hub/grimarium/releases/latest) · [Novidades da 1.3.0](docs/releases/1.3.0.pt-BR.md)
+[English](README.md) · [Guia de uso](docs/GUIDE.pt-BR.md) · [Última versão](https://github.com/arddhu-hub/grimarium/releases/latest) · [Novidades](CHANGELOG.md)
 
 Guarde imagens como arquivos reais do vault, organize um catálogo visual, desenvolva referências em notas Markdown, comente detalhes por recortes e monte pranchas no Canvas. **Notas de imagem são opcionais**: o plugin não cria uma nota para cada arquivo. Sem aplicativo externo, conta, assinatura de IA ou serviço pago.
 
 ![Biblioteca fictícia do Grimarium](docs/images/gallery.png)
 
 *Demonstração fictícia capturada em navegador no Linux, com o código compilado do plugin em uma interface de testes. Não é uma captura do Obsidian instalado. Ilustrações e textos foram criados para a demonstração; nenhum dado de vault pessoal foi usado. [Como os prints foram feitos](docs/DEMO.md).*
+
+## Novidades da 1.4
+
+Clique em **Selecionar** e depois nas imagens para montar uma seleção sem segurar Ctrl. Digite uma tag na barra da seleção e pressione **Aplicar tags** ou Enter. As tags anteriores são mantidas, as notas anexadas são sincronizadas e um único Desfazer reverte a operação. Tags existentes aparecem nas sugestões; vírgulas permitem aplicar várias tags de uma vez.
+
+![Tags em lote em uma demonstração fictícia](docs/images/batch-tags.png)
+
+No zoom, use o botão direito e **Copiar imagem** para copiar os pixels da imagem exibida. O menu acompanha a imagem atual ao navegar.
 
 ## Da referência à criação
 
@@ -31,7 +39,7 @@ Use **Marcar detalhe** para selecionar uma área e acrescentá-la à nota com um
 
 ![Prancha fictícia em Canvas](docs/images/canvas.png)
 
-[Passo a passo completo](docs/GUIDE.pt-BR.md) · [Notas detalhadas da versão](docs/releases/1.3.0.pt-BR.md)
+[Passo a passo completo](docs/GUIDE.pt-BR.md) · [Histórico de versões](CHANGELOG.md)
 
 ## Instalar e começar
 
@@ -60,3 +68,7 @@ Projeto e manutenção: **Arddhu**. Toda codificação própria e adaptações p
 **AGPL-3.0-only**, sem garantia. Autoria original e avisos de dependências foram preservados. Não é um produto oficial do Grimorio ou do Obsidian. [Licença](LICENSE.md) · [Procedência](ATTRIBUTION.md) · [Ícone](ICON-LICENSE.txt).
 
 As notas anexadas aparecem como filhas expansíveis da biblioteca no explorador. Os arquivos Markdown continuam reais e mantêm seus vínculos. Use **Marcar detalhe** para selecionar uma área com comentário, preservando o original.
+
+## Problemas e sugestões
+
+[Relatar um problema](https://github.com/arddhu-hub/grimarium/issues/new?template=bug_report.md) ou [sugerir uma melhoria](https://github.com/arddhu-hub/grimarium/issues/new?template=feature_request.md). Pode escrever em português. O [levantamento público datado](docs/RECEPTION-2026-12-26.md) registra as fontes consultadas, distinguindo páginas de apresentação de relatos de uso.

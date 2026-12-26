@@ -45,3 +45,7 @@ Final 1.3.0 check: 47 Node tests pass. All six Ubuntu browser scenes pass, inclu
 ## 1.3.5 follow-up
 
 60 Node tests pass. A stylesheet-wide check found a single duplicate padding in the note button block. The overridden zero-padding declaration was removed; the effective 5px 8px value is retained. No additional browser run was needed for removal of this overridden declaration. External review remains separate.
+
+## 1.4.0 follow-up
+
+62 Node tests pass, adding coverage for preservation/undo of selected-only bulk tags and attached Markdown. The simulated plugin host verifies modifier-free selection and zoom right-click routing after navigation. Linux Chromium `batch-tags` exercises all three modes, visible indicators, suggestions, merging, deduplication, note sync, single Undo and filtered selection. `zoom-copy` verifies context-menu routing using a clipboard-action spy, without accessing the system clipboard. All demonstration files are fictional and English.
